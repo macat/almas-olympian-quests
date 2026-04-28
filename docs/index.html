@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no,maximum-scale=1.0">
+<title>Alma's Olympian Quests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a1020;touch-action:none;font-family:'Cinzel',serif}
+#game-container{width:100%;height:100%;position:fixed;inset:0}
+#game-container canvas{display:block;width:100%!important;height:100%!important}
+
+/* Screens */
+.screen{display:none;position:fixed;inset:0;flex-direction:column;align-items:center;justify-content:center;z-index:100}
+.screen.active{display:flex}
+
+/* Title Screen */
+#title-screen{
+  background:linear-gradient(180deg,#1a1030 0%,#2d1b4e 30%,#4a2a6a 60%,#8b5e3c 85%,#d4a574 100%);
+  overflow:hidden;
+}
+#title-screen::before{
+  content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cpath d='M40 5L45 20H55L47 28L50 43L40 35L30 43L33 28L25 20H35Z' fill='rgba(218,165,32,0.06)'/%3E%3C/svg%3E");
+  opacity:0.5;
+}
+.title-content{position:relative;z-index:1;text-align:center;padding:20px}
+.title-laurel{font-size:3rem;margin-bottom:-10px;filter:drop-shadow(0 0 10px rgba(218,165,32,0.5))}
+.title-main{
+  font-family:'Cinzel Decorative',serif;font-size:clamp(2rem,6vw,4rem);font-weight:900;
+  color:transparent;background:linear-gradient(180deg,#ffd700 0%,#daa520 40%,#b8860b 100%);
+  -webkit-background-clip:text;background-clip:text;
+  text-shadow:0 0 40px rgba(218,165,32,0.4);
+  line-height:1.1;margin:10px 0;
+}
+.title-sub{
+  font-family:'Cinzel',serif;font-size:clamp(0.8rem,2vw,1.1rem);
+  color:#c9a96e;letter-spacing:3px;margin:8px 0 30px;text-transform:uppercase;
+}
+.title-btn{
+  padding:16px 48px;border-radius:8px;font-family:'Cinzel',serif;font-size:1.2rem;font-weight:700;
+  background:linear-gradient(180deg,#daa520,#b8860b);color:#1a1030;border:2px solid #ffd700;
+  cursor:pointer;transition:all .3s;letter-spacing:2px;text-transform:uppercase;
+  box-shadow:0 4px 20px rgba(218,165,32,0.4),inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.title-btn:hover{transform:translateY(-2px);box-shadow:0 6px 30px rgba(218,165,32,0.6)}
+.title-btn:active{transform:translateY(0)}
+.title-motto{font-size:0.75rem;color:rgba(201,169,110,0.6);margin-top:20px;font-style:italic}
+
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;z-index:20;pointer-events:none;padding:12px 16px;display:none}
+#hud.active{display:flex}
+#hud{justify-content:space-between;align-items:flex-start}
+.hud-hearts{display:flex;gap:4px;pointer-events:auto}
+.hud-heart{font-size:1.5rem;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.5));transition:transform .2s}
+.hud-heart.lost{opacity:0.3;filter:grayscale(1)}
+.hud-quest{
+  background:rgba(30,20,10,0.85);border:1px solid rgba(218,165,32,0.4);border-radius:10px;
+  padding:8px 16px;color:#daa520;font-size:0.75rem;max-width:300px;text-align:center;
+  backdrop-filter:blur(6px);
+}
+.hud-quest-title{font-weight:700;font-size:0.65rem;color:rgba(218,165,32,0.6);text-transform:uppercase;letter-spacing:1px}
+.hud-right{display:flex;gap:8px;align-items:center}
+.hud-btn{
+  pointer-events:auto;width:40px;height:40px;border-radius:50%;
+  background:rgba(30,20,10,0.85);border:1px solid rgba(218,165,32,0.4);
+  color:#daa520;font-size:1rem;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;backdrop-filter:blur(6px);transition:all .2s;
+}
+.hud-btn:hover{background:rgba(218,165,32,0.2);border-color:#daa520}
+
+/* Dialogue Box */
+#dialogue-box{
+  position:fixed;bottom:0;left:0;right:0;z-index:30;display:none;
+  padding:16px;background:linear-gradient(0deg,rgba(20,12,5,0.97),rgba(40,25,10,0.95));
+  border-top:2px solid rgba(218,165,32,0.5);
+}
+#dialogue-box.active{display:flex;gap:16px;align-items:flex-start}
+.dialogue-portrait{
+  width:80px;height:80px;border-radius:50%;border:3px solid #daa520;
+  background:rgba(218,165,32,0.15);display:flex;align-items:center;justify-content:center;
+  font-size:2.2rem;flex-shrink:0;box-shadow:0 0 15px rgba(218,165,32,0.3);
+}
+.dialogue-content{flex:1;min-width:0}
+.dialogue-speaker{font-weight:700;color:#daa520;font-size:0.9rem;margin-bottom:4px}
+.dialogue-text{color:#e8dcc8;font-size:0.85rem;line-height:1.6;font-family:'Cinzel',serif;min-height:40px}
+.dialogue-text .cursor{display:inline-block;width:2px;height:1em;background:#daa520;animation:blink .7s infinite;vertical-align:text-bottom}
+.dialogue-continue{
+  color:rgba(218,165,32,0.6);font-size:0.7rem;text-align:right;margin-top:8px;font-style:italic;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* Inventory Bar */
+#inventory-bar{
+  position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:25;display:none;
+  background:rgba(30,20,10,0.9);border:1px solid rgba(218,165,32,0.4);border-radius:12px;
+  padding:6px 10px;backdrop-filter:blur(6px);gap:6px;
+}
+#inventory-bar.active{display:flex}
+.inv-slot{
+  width:48px;height:48px;border-radius:8px;border:2px solid rgba(218,165,32,0.3);
+  background:rgba(218,165,32,0.08);display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem;cursor:pointer;transition:all .2s;position:relative;
+}
+.inv-slot.equipped{border-color:#daa520;box-shadow:0 0 10px rgba(218,165,32,0.3)}
+.inv-slot:hover{background:rgba(218,165,32,0.15)}
+.inv-slot .inv-label{
+  position:absolute;bottom:-2px;left:0;right:0;font-size:0.45rem;color:#daa520;
+  text-align:center;text-transform:uppercase;letter-spacing:0.5px;
+}
+
+/* Quest Log Panel */
+#quest-panel{
+  position:fixed;inset:40px;z-index:50;display:none;
+  background:linear-gradient(135deg,#2a1a0a,#1a120a);border:2px solid rgba(218,165,32,0.5);
+  border-radius:16px;padding:24px;overflow-y:auto;color:#e8dcc8;
+  box-shadow:0 10px 40px rgba(0,0,0,0.6);
+}
+#quest-panel.active{display:block}
+#quest-panel h2{font-family:'Cinzel Decorative',serif;color:#daa520;font-size:1.3rem;margin-bottom:16px;text-align:center}
+.quest-entry{
+  padding:12px;margin-bottom:10px;border-radius:8px;
+  background:rgba(218,165,32,0.06);border:1px solid rgba(218,165,32,0.15);
+}
+.quest-entry.completed{opacity:0.5}
+.quest-entry h3{color:#daa520;font-size:0.85rem;margin-bottom:4px}
+.quest-entry p{font-size:0.75rem;color:#c9a96e;line-height:1.4}
+.quest-entry .quest-status{font-size:0.65rem;color:#4CAF50;font-weight:700;margin-top:4px}
+.panel-close{
+  position:absolute;top:12px;right:16px;background:none;border:none;color:#daa520;
+  font-size:1.5rem;cursor:pointer;
+}
+
+/* Mythology Codex */
+#codex-panel{
+  position:fixed;inset:40px;z-index:50;display:none;
+  background:linear-gradient(135deg,#1a1a2e,#16213e);border:2px solid rgba(100,149,237,0.5);
+  border-radius:16px;padding:24px;overflow-y:auto;color:#e8dcc8;
+  box-shadow:0 10px 40px rgba(0,0,0,0.6);
+}
+#codex-panel.active{display:block}
+#codex-panel h2{font-family:'Cinzel Decorative',serif;color:#6495ed;font-size:1.3rem;margin-bottom:16px;text-align:center}
+.codex-entry{
+  padding:12px;margin-bottom:10px;border-radius:8px;
+  background:rgba(100,149,237,0.06);border:1px solid rgba(100,149,237,0.15);
+}
+.codex-entry h3{color:#6495ed;font-size:0.85rem;margin-bottom:4px}
+.codex-entry p{font-size:0.75rem;color:#a0b4d0;line-height:1.5}
+
+/* Item Popup */
+#item-popup{
+  position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);
+}
+#item-popup.active{display:flex}
+.item-popup-content{
+  background:linear-gradient(135deg,#2a1a0a,#1a120a);border:2px solid #daa520;
+  border-radius:16px;padding:30px;text-align:center;max-width:350px;
+  box-shadow:0 0 40px rgba(218,165,32,0.3);animation:popIn .4s ease-out;
+}
+@keyframes popIn{from{transform:scale(0.7);opacity:0}to{transform:scale(1);opacity:1}}
+.item-popup-icon{font-size:4rem;margin-bottom:12px;animation:glow 2s infinite}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 10px rgba(218,165,32,0.5))}50%{filter:drop-shadow(0 0 25px rgba(218,165,32,0.8))}}
+.item-popup-name{font-family:'Cinzel Decorative',serif;color:#daa520;font-size:1.2rem;margin-bottom:8px}
+.item-popup-desc{color:#c9a96e;font-size:0.8rem;line-height:1.5;margin-bottom:16px}
+.item-popup-btn{
+  padding:10px 30px;background:linear-gradient(180deg,#daa520,#b8860b);color:#1a1030;
+  border:1px solid #ffd700;border-radius:8px;font-family:'Cinzel',serif;font-weight:700;
+  cursor:pointer;font-size:0.85rem;
+}
+
+/* Mobile Joystick */
+#joystick-area{
+  position:fixed;bottom:20px;left:20px;z-index:22;display:none;
+}
+#joystick-area.active{display:block}
+.joystick-base{
+  width:120px;height:120px;border-radius:50%;
+  background:rgba(30,20,10,0.5);border:2px solid rgba(218,165,32,0.3);
+  position:relative;backdrop-filter:blur(4px);
+}
+.joystick-knob{
+  width:50px;height:50px;border-radius:50%;
+  background:rgba(218,165,32,0.5);border:2px solid rgba(218,165,32,0.6);
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  transition:none;
+}
+
+/* Attack Button (mobile) */
+#attack-btn{
+  position:fixed;bottom:40px;right:30px;z-index:22;display:none;
+  width:70px;height:70px;border-radius:50%;
+  background:rgba(180,40,40,0.6);border:2px solid rgba(220,60,60,0.7);
+  color:#ffd700;font-size:1.8rem;
+  align-items:center;justify-content:center;cursor:pointer;
+  backdrop-filter:blur(4px);box-shadow:0 0 15px rgba(180,40,40,0.3);
+}
+#attack-btn.active{display:flex}
+
+/* Victory Screen */
+#victory-screen{
+  background:linear-gradient(180deg,#1a1030,#2d1b4e,#4a2a6a);
+}
+.victory-content{position:relative;z-index:1;text-align:center;padding:20px;color:#e8dcc8}
+.victory-title{font-family:'Cinzel Decorative',serif;font-size:clamp(1.5rem,4vw,2.5rem);color:#daa520;margin-bottom:10px}
+.victory-items{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:20px 0}
+.victory-item{
+  width:60px;height:60px;border-radius:12px;border:2px solid #daa520;
+  background:rgba(218,165,32,0.1);display:flex;align-items:center;justify-content:center;
+  font-size:2rem;
+}
+
+/* Loading */
+#loading{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+  background:#1a1030;color:#daa520;font-family:'Cinzel',serif;font-size:1.2rem;flex-direction:column;gap:12px}
+.loading-spinner{width:40px;height:40px;border:3px solid rgba(218,165,32,0.2);border-top-color:#daa520;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Responsive */
+@media(max-width:600px){
+  .dialogue-portrait{width:50px;height:50px;font-size:1.5rem}
+  .hud-quest{max-width:180px;font-size:0.65rem}
+  .inv-slot{width:40px;height:40px;font-size:1.2rem}
+}
+</style>
+</head>
+<body>
+<div id="loading"><div class="loading-spinner"></div><div>Summoning the Gods...</div></div>
+
+<div id="game-container"></div>
+
+<div class="screen active" id="title-screen">
+  <div class="title-content">
+    <div class="title-laurel">🏛️</div>
+    <div class="title-main">Alma's<br>Olympian Quests</div>
+    <div class="title-sub">A Greek Mythology Adventure</div>
+    <button class="title-btn" id="btn-start">⚔️ Begin Quest</button>
+    <div class="title-motto">"The gods help those who help themselves." — Aesop</div>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="hud-hearts" id="hud-hearts"></div>
+  <div class="hud-quest" id="hud-quest">
+    <div class="hud-quest-title">Current Quest</div>
+    <div id="hud-quest-text">Explore the city and speak to the Goddesses</div>
+  </div>
+  <div class="hud-right">
+    <div class="hud-btn" id="btn-quest" title="Quest Log (Q)">📜</div>
+    <div class="hud-btn" id="btn-codex" title="Codex (M)">📖</div>
+  </div>
+</div>
+
+<div id="dialogue-box">
+  <div class="dialogue-portrait" id="dialogue-portrait">🏛️</div>
+  <div class="dialogue-content">
+    <div class="dialogue-speaker" id="dialogue-speaker">Athena</div>
+    <div class="dialogue-text" id="dialogue-text"></div>
+    <div class="dialogue-continue" id="dialogue-continue">▼ tap to continue</div>
+  </div>
+</div>
+
+<div id="inventory-bar"></div>
+
+<div id="quest-panel">
+  <button class="panel-close" id="quest-close">✕</button>
+  <h2>📜 Quest Log</h2>
+  <div id="quest-list"></div>
+</div>
+
+<div id="codex-panel">
+  <button class="panel-close" id="codex-close">✕</button>
+  <h2>📖 Mythology Codex</h2>
+  <div id="codex-list"></div>
+</div>
+
+<div id="item-popup">
+  <div class="item-popup-content">
+    <div class="item-popup-icon" id="popup-icon">⚔️</div>
+    <div class="item-popup-name" id="popup-name">Item Name</div>
+    <div class="item-popup-desc" id="popup-desc">Description</div>
+    <button class="item-popup-btn" id="popup-close">Continue</button>
+  </div>
+</div>
+
+<div id="joystick-area"><div class="joystick-base" id="joystick-base"><div class="joystick-knob" id="joystick-knob"></div></div></div>
+<div id="attack-btn">⚔️</div>
+
+<div class="screen" id="victory-screen">
+  <div class="victory-content">
+    <div class="title-laurel">👑</div>
+    <div class="victory-title">Glory to Alma!</div>
+    <p style="color:#c9a96e;margin:10px 0">You have completed all the Olympian Quests!</p>
+    <div class="victory-items" id="victory-items"></div>
+    <p style="color:#c9a96e;font-size:0.8rem;margin:16px 0;max-width:400px">
+      The Goddesses of Olympus smile upon you. You have proven your courage, wisdom, and heart.
+      The stories of ancient Greece shall live on through you!
+    </p>
+    <button class="title-btn" id="btn-restart">🏛️ Play Again</button>
+  </div>
+</div>
+
+<script type="module">
+
+import * as THREE from 'three';
+
+// ===== CONSTANTS =====
+const PI=Math.PI, TAU=PI*2;
+const CITY_SIZE=100;
+const PLAYER_SPEED=0.08;
+const ATTACK_RANGE=2.5;
+const ATTACK_COOLDOWN=500;
+const INTERACT_RANGE=3.5;
+const PICKUP_RANGE=2.0;
+
+// ===== GODDESS DATA =====
+const GODDESSES = {
+  athena: {
+    name:'Athena', title:'Goddess of Wisdom',
+    emoji:'🦉', color:0x607d8b, robeColor:0x78909c, accent:0x90a4ae,
+    position:{x:25,z:-20},
+    greeting:"Welcome, brave Alma. I am Athena, Goddess of Wisdom and Strategy. I see great potential in you.",
+    quest:{
+      name:"The Prophecy Book of Delphi",
+      description:"Retrieve the ancient Prophecy Book from the cave east of the city. Beware the Sphinx who guards it — she will test your wit!",
+      objectivePos:{x:45,z:-15},
+      monster:'sphinx',
+      itemEmoji:'📕',
+      itemName:'Prophecy Book of Delphi',
+      itemDesc:'A leather-bound tome with gold lettering. Its pages shimmer with moving illustrations that foretell the future. The Oracle of Delphi used this book to guide heroes for centuries.',
+    },
+    reward:{emoji:'💎',name:'Bracelet of Wisdom',desc:'A golden bracelet encrusted with deep blue sapphires. It grants clarity of thought to its wearer.'},
+    myth:{
+      title:'The Oracle of Delphi',
+      text:'In ancient Greece, the Oracle of Delphi was the most important shrine. A priestess called the Pythia would enter a trance and speak prophecies from the god Apollo. Kings and heroes would travel from across the world to hear her wisdom. The Oracle\'s motto was "Know Thyself" — reminding people that true wisdom begins with understanding yourself.'
+    },
+    completionText:"You have proven yourself wise beyond your years, Alma! The Prophecy Book is safe once more. Take this Bracelet of Wisdom — may it guide your path always."
+  },
+  artemis: {
+    name:'Artemis', title:'Goddess of the Hunt',
+    emoji:'🌙', color:0x2e7d32, robeColor:0x388e3c, accent:0xc0ca33,
+    position:{x:0,z:-40},
+    greeting:"Hail, young hunter! I am Artemis, protector of the wild and the moon. The forest creatures need your help.",
+    quest:{
+      name:"The Golden Deer of Artemis",
+      description:"My sacred golden deer has been captured by a Cyclops in the northern ruins! Free the deer and bring it home safely.",
+      objectivePos:{x:-10,z:-45},
+      monster:'cyclops',
+      itemEmoji:'🦌',
+      itemName:'Golden Deer Pendant',
+      itemDesc:'A pendant shaped like Artemis\'s sacred golden deer. It glows softly in moonlight and grants swiftness to the bearer.',
+    },
+    reward:{emoji:'🏹',name:'Silver Bow of Moonlight',desc:'A silver bow that gleams with moonlight. Arrows shot from it always find their mark.'},
+    myth:{
+      title:'Artemis and the Sacred Deer',
+      text:'Artemis was the twin sister of Apollo and the goddess of the hunt, wilderness, and the moon. She roamed the forests with her band of huntresses and protected all wild animals. Her most sacred animal was the golden-horned deer called the Ceryneian Hind, which was so fast it could outrun an arrow. The hero Heracles once had to capture it as one of his Twelve Labors — but he did so without harming it, honoring Artemis.'
+    },
+    completionText:"The golden deer is free! You have the heart of a true protector, Alma. Accept this Silver Bow — the moon shall light your way in darkness."
+  },
+  aphrodite: {
+    name:'Aphrodite', title:'Goddess of Love & Beauty',
+    emoji:'🌹', color:0xe91e63, robeColor:0xf48fb1, accent:0xffd700,
+    position:{x:-30,z:0},
+    greeting:"Oh, how lovely you are, dear Alma! I am Aphrodite, born from the sea foam. Beauty and courage go hand in hand.",
+    quest:{
+      name:"The Enchanted Mirror",
+      description:"My Enchanted Mirror has been stolen and hidden in the western gardens. A fearsome Minotaur guards it now. Retrieve it for me!",
+      objectivePos:{x:-42,z:5},
+      monster:'minotaur',
+      itemEmoji:'🪞',
+      itemName:'Enchanted Mirror of Aphrodite',
+      itemDesc:'A golden mirror that shows not your face, but your true inner beauty. Its frame is encrusted with pink diamonds that sparkle like starlight.',
+    },
+    reward:{emoji:'✨',name:'Golden Wand of Grace',desc:'A golden wand topped with a rose-pink ruby. It radiates warmth and inspires kindness in all who see it.'},
+    myth:{
+      title:'The Birth of Aphrodite',
+      text:'Aphrodite was born from the sea foam near the island of Cyprus. As she stepped onto the shore, flowers bloomed beneath her feet and the whole world became more beautiful. She was given a magical golden belt called the Cestus that made everyone fall in love. Even the other gods couldn\'t resist her charm! Aphrodite taught the Greeks that love — for family, friends, and the world — is the most powerful force of all.'
+    },
+    completionText:"My mirror! It is more radiant than ever, touched by your pure heart. Take this Golden Wand, Alma — let it remind you that true beauty comes from within."
+  },
+  demeter: {
+    name:'Demeter', title:'Goddess of the Harvest',
+    emoji:'🌾', color:0x8d6e63, robeColor:0xa1887f, accent:0xffb74d,
+    position:{x:10,z:30},
+    greeting:"Bless your heart, child. I am Demeter, mother of all growing things. My sorrow has caused the crops to wither...",
+    quest:{
+      name:"Persephone's Necklace",
+      description:"Harpies have stolen my daughter Persephone's golden necklace! They roost in the grain fields south of the city. Please bring it back to me.",
+      objectivePos:{x:15,z:42},
+      monster:'harpy',
+      itemEmoji:'📿',
+      itemName:'Persephone\'s Golden Necklace',
+      itemDesc:'A delicate golden chain set with amber stones that glow like captured sunlight. It was a gift from Demeter to her beloved daughter Persephone.',
+    },
+    reward:{emoji:'🏺',name:'Cornucopia of Plenty',desc:'A golden horn overflowing with fruits and grains. It can never be emptied and feeds all who are hungry.'},
+    myth:{
+      title:'Demeter and Persephone',
+      text:'Demeter\'s daughter Persephone was taken to the Underworld by Hades. Demeter was so heartbroken that she refused to let anything grow, and the world fell into endless winter. Zeus finally made a deal: Persephone would spend half the year above ground with her mother, and half below. When Persephone returns each spring, Demeter rejoices and flowers bloom. When she leaves in autumn, Demeter weeps and the leaves fall. This is why we have seasons!'
+    },
+    completionText:"Persephone's necklace! Oh, how it warms my heart to hold it again. You have brought spring back into my soul. Take this Cornucopia — may you never know hunger."
+  },
+  hera: {
+    name:'Hera', title:'Queen of the Gods',
+    emoji:'🦚', color:0x7b1fa2, robeColor:0x9c27b0, accent:0xffd700,
+    position:{x:30,z:20},
+    greeting:"Kneel before the Queen of Olympus! ...I jest, dear Alma. I am Hera, and I need a hero — not a servant.",
+    quest:{
+      name:"The Shield of Perseus",
+      description:"The Gorgon Medusa has turned my messenger to stone! Find the Shield of Perseus in the northeastern labyrinth. Its reflection can defeat her!",
+      objectivePos:{x:40,z:-35},
+      monster:'gorgon',
+      itemEmoji:'🛡️',
+      itemName:'Shield of Perseus',
+      itemDesc:'A polished bronze shield so perfectly reflective it can show a Gorgon her own face. Perseus once used it to defeat Medusa herself.',
+    },
+    reward:{emoji:'👑',name:'Crown of Olympus',desc:'A magnificent golden crown studded with emeralds as green as Hera\'s sacred gardens. It symbolizes leadership and justice.'},
+    myth:{
+      title:'Perseus and Medusa',
+      text:'Perseus was a Greek hero who was sent on an impossible quest: to bring back the head of Medusa, a monster so terrifying that anyone who looked at her turned to stone. But Perseus was clever! Athena gave him a mirrored shield, Hermes gave him winged sandals, and Hades gave him a cap of invisibility. Using the shield as a mirror, Perseus approached Medusa backwards, cut off her head, and became one of the greatest heroes of all time. Remember: with cleverness and the right tools, nothing is impossible!'
+    },
+    completionText:"The Shield of Perseus! With this, no Gorgon can threaten Olympus again. You have earned the Crown of Olympus itself, brave Alma. Wear it with pride!"
+  },
+  hestia: {
+    name:'Hestia', title:'Goddess of the Hearth',
+    emoji:'🔥', color:0xe65100, robeColor:0xff8f00, accent:0xffcc02,
+    position:{x:-20,z:25},
+    greeting:"Come, warm yourself by my flame, dear one. I am Hestia, keeper of the Sacred Hearth that warms all of Olympus.",
+    quest:{
+      name:"The Sacred Flame",
+      description:"The Chimera has stolen the Sacred Flame! Without it, the hearth of Olympus grows cold. Find it in the volcanic caves to the southwest!",
+      objectivePos:{x:-38,z:38},
+      monster:'chimera',
+      itemEmoji:'🕯️',
+      itemName:'The Sacred Flame',
+      itemDesc:'An eternal golden flame that never dies and never burns. It warms the heart and hearth of every home on Olympus. Its light banishes all darkness.',
+    },
+    reward:{emoji:'🔱',name:'Eternal Torch Scepter',desc:'A golden scepter topped with an ever-burning ruby flame. It represents the warmth of home and the bonds of family.'},
+    myth:{
+      title:'Hestia and the Sacred Hearth',
+      text:'Hestia was the kindest and most peaceful of all the Olympian gods. She gave up her throne on Mount Olympus so that Dionysus could have a seat, choosing instead to tend the Sacred Hearth — the fire at the center of Olympus. Every Greek home had a hearth dedicated to Hestia, and the fire was never allowed to go out. When Greeks founded a new city, they would carry fire from their old hearth to light the new one, symbolizing that the spirit of home travels with you wherever you go.'
+    },
+    completionText:"The Sacred Flame burns again! Olympus is warm once more, and it is all thanks to you. Take this Eternal Torch — may its light remind you that home is wherever love is."
+  }
+};
+
+// ===== MONSTER DATA =====
+const MONSTERS = {
+  sphinx:{name:'Sphinx',emoji:'🦁',hp:4,damage:1,speed:0.02,color:0xd4a574,size:1.2,
+    intro:"I am the Sphinx! Answer my riddle or face my claws!",
+    riddle:{q:"What walks on four legs in the morning, two legs at noon, and three legs in the evening?",a:"A human! — A baby crawls, an adult walks, and an elder uses a cane."}},
+  cyclops:{name:'Cyclops',emoji:'👁️',hp:6,damage:2,speed:0.015,color:0x8d6e63,size:1.8,
+    intro:"RRRAAAAH! Who dares enter my ruins?!"},
+  minotaur:{name:'Minotaur',emoji:'🐂',hp:5,damage:2,speed:0.025,color:0x5d4037,size:1.5,
+    intro:"You dare enter my labyrinth? No one leaves alive!"},
+  harpy:{name:'Harpy',emoji:'🦅',hp:3,damage:1,speed:0.035,color:0x546e7a,size:0.9,
+    intro:"Screee! Thieves! The shiny things are OURS!"},
+  gorgon:{name:'Gorgon Medusa',emoji:'🐍',hp:5,damage:2,speed:0.02,color:0x4a148c,size:1.3,
+    intro:"Look into my eyes... if you dare! Hissss!"},
+  chimera:{name:'Chimera',emoji:'🐲',hp:7,damage:2,speed:0.02,color:0xbf360c,size:1.6,
+    intro:"Three heads, one purpose: DESTRUCTION! *roars and bleats*"}
+};
+
+// ===== WEAPONS =====
+const WEAPONS = {
+  torch:{name:'Torch',emoji:'🔥',damage:1,range:2.0,speed:400,desc:'A simple torch. Weak but lights the way.'},
+  sword:{name:'Bronze Sword',emoji:'⚔️',damage:2,range:2.5,speed:500,desc:'A sturdy bronze sword. Good damage and reach.'},
+  dagger:{name:'Silver Dagger',emoji:'🗡️',damage:1,range:1.8,speed:250,desc:'A swift silver dagger. Fast strikes!'}
+};
+
+
+// ===== GAME STATE =====
+const state = {
+  health:5, maxHealth:5,
+  weapon:'torch',
+  inventory:[],  // collected items {key,emoji,name,desc}
+  quests:{},     // goddessKey -> 'available'|'active'|'completed'
+  codex:[],      // collected myths
+  activeQuest:null, // goddessKey
+  completedCount:0,
+  attackCooldown:0,
+  dialogueQueue:[],
+  inDialogue:false,
+  paused:false,
+};
+
+// ===== THREE.JS SETUP =====
+let scene, camera, renderer, clock;
+let playerMesh, playerGroup;
+let playerPos = new THREE.Vector3(0,0,0);
+let playerDir = new THREE.Vector3(0,0,-1);
+let playerAngle = 0;
+let moveInput = {x:0,z:0};
+let isAttacking = false;
+let attackTimer = 0;
+
+const npcs = [];       // {mesh, key, type:'goddess'|'monster', data, hp, alive}
+const pickups = [];    // {mesh, key, goddessKey, type:'quest'|'weapon'|'health'}
+const particles = [];  // {mesh, vel, life}
+const torchLights = [];
+
+function initThree(){
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87CEEB);
+  scene.fog = new THREE.FogExp2(0xc8b896, 0.012);
+
+  camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 150);
+  camera.position.set(0,10,8);
+
+  renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.1;
+  document.getElementById('game-container').appendChild(renderer.domElement);
+
+  clock = new THREE.Clock();
+
+  // Lighting — warm Mediterranean
+  const ambient = new THREE.AmbientLight(0xffeebb, 0.5);
+  scene.add(ambient);
+
+  const sun = new THREE.DirectionalLight(0xffeedd, 1.4);
+  sun.position.set(40,60,30);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.camera.left=-60;sun.shadow.camera.right=60;
+  sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;
+  sun.shadow.camera.far=150;
+  sun.shadow.bias=-0.001;
+  scene.add(sun);
+
+  const hemi = new THREE.HemisphereLight(0x87CEEB,0x8d6e63,0.3);
+  scene.add(hemi);
+
+  window.addEventListener('resize',()=>{
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth,window.innerHeight);
+  });
+}
+
+// ===== GEOMETRY HELPERS =====
+const matCache={};
+function getMat(color,opts={}){
+  const key=color+'_'+JSON.stringify(opts);
+  if(!matCache[key]){
+    matCache[key]=new THREE.MeshStandardMaterial({
+      color, flatShading:true, roughness:opts.rough||0.8, metalness:opts.metal||0.1, ...opts
+    });
+  }
+  return matCache[key];
+}
+
+function box(w,h,d,color,opts){
+  const g=new THREE.BoxGeometry(w,h,d);
+  const m=new THREE.Mesh(g,getMat(color,opts||{}));
+  m.castShadow=true;m.receiveShadow=true;return m;
+}
+function cyl(rt,rb,h,seg,color,opts){
+  const g=new THREE.CylinderGeometry(rt,rb,h,seg||8);
+  const m=new THREE.Mesh(g,getMat(color,opts||{}));
+  m.castShadow=true;m.receiveShadow=true;return m;
+}
+function sphere(r,color,opts){
+  const g=new THREE.SphereGeometry(r,8,6);
+  const m=new THREE.Mesh(g,getMat(color,opts||{}));
+  m.castShadow=true;m.receiveShadow=true;return m;
+}
+function cone(r,h,seg,color,opts){
+  const g=new THREE.ConeGeometry(r,h,seg||6);
+  const m=new THREE.Mesh(g,getMat(color,opts||{}));
+  m.castShadow=true;m.receiveShadow=true;return m;
+}
+
+// ===== BUILDING CREATORS =====
+function createColumn(height=3,radius=0.15){
+  const g=new THREE.Group();
+  // Base
+  g.add(Object.assign(cyl(radius*1.3,radius*1.3,0.15,12,0xf5f0e8),{position:new THREE.Vector3(0,0.075,0)}));
+  // Shaft with fluting illusion
+  g.add(Object.assign(cyl(radius,radius*1.05,height,10,0xf0ebe0),{position:new THREE.Vector3(0,height/2+0.15,0)}));
+  // Capital
+  g.add(Object.assign(cyl(radius*1.5,radius,0.2,12,0xf5f0e8),{position:new THREE.Vector3(0,height+0.15+0.1,0)}));
+  return g;
+}
+
+function createTemple(goddess){
+  const g=new THREE.Group();
+  const w=8,d=6,h=4;
+
+  // Platform/steps
+  for(let i=0;i<3;i++){
+    const step=box(w+2-i*0.5,0.2,d+2-i*0.5,0xf5f0e8);
+    step.position.y=i*0.2;
+    step.receiveShadow=true;
+    g.add(step);
+  }
+
+  // Floor
+  const floor=box(w,0.1,d,0xeee8d5);
+  floor.position.y=0.65;floor.receiveShadow=true;
+  g.add(floor);
+
+  // Back wall
+  const wall=box(w-0.6,h,0.3,0xf0ebe0);
+  wall.position.set(0,h/2+0.7,-d/2+0.2);
+  g.add(wall);
+
+  // Side walls
+  const lw=box(0.3,h,d-0.6,0xf0ebe0);
+  lw.position.set(-w/2+0.2,h/2+0.7,0);g.add(lw);
+  const rw=box(0.3,h,d-0.6,0xf0ebe0);
+  rw.position.set(w/2-0.2,h/2+0.7,0);g.add(rw);
+
+  // Columns across front
+  const numCols=6;
+  for(let i=0;i<numCols;i++){
+    const col=createColumn(h-0.5);
+    col.position.set(-w/2+0.8+i*((w-1.6)/(numCols-1)),0.6,d/2-0.3);
+    g.add(col);
+  }
+
+  // Triangular pediment (roof)
+  const roofColor=goddess?goddess.color:0xdaa520;
+  const roofGeo=new THREE.BufferGeometry();
+  const hw=w/2+0.3,rh=1.8,rd=d/2+0.3;
+  const verts=new Float32Array([
+    -hw,h+0.7,-rd, hw,h+0.7,-rd, 0,h+0.7+rh,0,
+    -hw,h+0.7,rd, hw,h+0.7,rd, 0,h+0.7+rh,0,
+    -hw,h+0.7,-rd, -hw,h+0.7,rd, 0,h+0.7+rh,0,
+    hw,h+0.7,-rd, hw,h+0.7,rd, 0,h+0.7+rh,0,
+    -hw,h+0.7,-rd, hw,h+0.7,-rd, hw,h+0.7,rd, -hw,h+0.7,rd,hw,h+0.7,rd,-hw,h+0.7,-rd,
+  ]);
+  roofGeo.setAttribute('position',new THREE.BufferAttribute(verts,3));
+  roofGeo.computeVertexNormals();
+  const roof=new THREE.Mesh(roofGeo,getMat(roofColor,{rough:0.6,metal:0.2}));
+  roof.castShadow=true;
+  g.add(roof);
+
+  // Goddess statue inside
+  if(goddess){
+    const statue=createGoddessStatue(goddess);
+    statue.position.set(0,0.7,-d/4);
+    g.add(statue);
+  }
+
+  return g;
+}
+
+function createGoddessStatue(goddess){
+  const g=new THREE.Group();
+  // Pedestal
+  const ped=box(1,0.6,1,0xf5f0e8);ped.position.y=0.3;g.add(ped);
+  // Body
+  const body=cyl(0.25,0.35,1.2,8,goddess.robeColor);body.position.y=1.2;g.add(body);
+  // Head
+  const head=sphere(0.2,0xfdbcb4);head.position.y=2.0;g.add(head);
+  // Hair
+  const hair=sphere(0.22,0x3e2723);hair.position.y=2.05;hair.scale.set(1,0.8,1);g.add(hair);
+  // Arms
+  const la=cyl(0.06,0.06,0.6,6,goddess.robeColor);la.position.set(-0.35,1.4,0);la.rotation.z=0.3;g.add(la);
+  const ra=cyl(0.06,0.06,0.6,6,goddess.robeColor);ra.position.set(0.35,1.4,0);ra.rotation.z=-0.3;g.add(ra);
+  // Glow
+  const glow=new THREE.PointLight(goddess.color,0.8,5);glow.position.y=1.5;g.add(glow);
+  return g;
+}
+
+function createGreekBuilding(w=4,d=3,h=3){
+  const g=new THREE.Group();
+  // Walls
+  const walls=box(w,h,d,0xf0ebe0);walls.position.y=h/2;g.add(walls);
+  // Roof (sloped)
+  const roofW=w+0.4,roofD=d+0.4;
+  const roofGeo=new THREE.ConeGeometry(Math.max(roofW,roofD)/2*0.8,1.2,4);
+  const roof=new THREE.Mesh(roofGeo,getMat(0xc9722a,{rough:0.9}));
+  roof.position.y=h+0.6;roof.rotation.y=PI/4;roof.castShadow=true;
+  g.add(roof);
+  // Door
+  const door=box(0.6,1.2,0.05,0x5d4037);door.position.set(0,0.6,d/2+0.025);g.add(door);
+  // Windows
+  if(w>3){
+    const win=box(0.4,0.4,0.05,0x64b5f6);win.position.set(-w/4,h*0.6,d/2+0.03);g.add(win);
+    const win2=box(0.4,0.4,0.05,0x64b5f6);win2.position.set(w/4,h*0.6,d/2+0.03);g.add(win2);
+  }
+  return g;
+}
+
+function createOliveTree(){
+  const g=new THREE.Group();
+  // Trunk — twisted
+  const trunk=cyl(0.08,0.12,1.5,6,0x6d4c41);trunk.position.y=0.75;trunk.rotation.z=0.1;g.add(trunk);
+  // Canopy
+  const canopy=sphere(0.8,0x558b2f);canopy.position.set(0.1,1.8,0);canopy.scale.set(1,0.7,1);g.add(canopy);
+  const c2=sphere(0.5,0x689f38);c2.position.set(-0.3,1.6,0.2);g.add(c2);
+  return g;
+}
+
+function createCypressTree(){
+  const g=new THREE.Group();
+  const trunk=cyl(0.06,0.08,2.5,6,0x5d4037);trunk.position.y=1.25;g.add(trunk);
+  const top=cone(0.35,3,6,0x2e7d32);top.position.y=2.5;g.add(top);
+  const top2=cone(0.25,2,6,0x33691e);top2.position.y=3.2;g.add(top2);
+  return g;
+}
+
+function createAmphora(){
+  const pts=[
+    new THREE.Vector2(0,0),new THREE.Vector2(0.2,0),new THREE.Vector2(0.25,0.1),
+    new THREE.Vector2(0.3,0.3),new THREE.Vector2(0.25,0.6),new THREE.Vector2(0.15,0.8),
+    new THREE.Vector2(0.1,0.85),new THREE.Vector2(0.12,0.9),new THREE.Vector2(0.08,0.95),new THREE.Vector2(0,0.95),
+  ];
+  const geo=new THREE.LatheGeometry(pts,8);
+  const m=new THREE.Mesh(geo,getMat(0xc9722a,{rough:0.7}));
+  m.castShadow=true;return m;
+}
+
+function createFountain(){
+  const g=new THREE.Group();
+  // Basin
+  const basin=cyl(1.5,1.5,0.4,12,0xd4c5a9);basin.position.y=0.2;g.add(basin);
+  const inner=cyl(1.2,1.2,0.5,12,0x1565c0,{rough:0.3});inner.position.y=0.15;g.add(inner);
+  // Center pillar
+  const pillar=cyl(0.15,0.2,1.5,8,0xf5f0e8);pillar.position.y=0.95;g.add(pillar);
+  const top=sphere(0.2,0xdaa520,{metal:0.5});top.position.y=1.8;g.add(top);
+  // Water particles added in update loop
+  g.userData.isFountain=true;
+  return g;
+}
+
+function createTorch(){
+  const g=new THREE.Group();
+  const pole=cyl(0.04,0.05,1.5,6,0x5d4037);pole.position.y=0.75;g.add(pole);
+  const cup=cyl(0.1,0.06,0.15,6,0x8d6e63);cup.position.y=1.55;g.add(cup);
+  const light=new THREE.PointLight(0xff6600,0.8,6);light.position.y=1.7;
+  g.add(light);
+  torchLights.push(light);
+  return g;
+}
+
+function createCityWall(length=10,height=4){
+  const g=new THREE.Group();
+  const wall=box(length,height,0.8,0xd4c5a9);wall.position.y=height/2;g.add(wall);
+  // Crenellations
+  const numCrens=Math.floor(length/1.2);
+  for(let i=0;i<numCrens;i++){
+    const c=box(0.5,0.6,0.9,0xd4c5a9);
+    c.position.set(-length/2+0.6+i*1.2,height+0.3,0);
+    g.add(c);
+  }
+  return g;
+}
+
+function createGate(height=5){
+  const g=new THREE.Group();
+  // Two pillars
+  const lp=box(1,height,1,0xd4c5a9);lp.position.set(-1.5,height/2,0);g.add(lp);
+  const rp=box(1,height,1,0xd4c5a9);rp.position.set(1.5,height/2,0);g.add(rp);
+  // Arch top
+  const arch=box(4,1,1,0xdaa520,{metal:0.3});arch.position.set(0,height-0.5,0);g.add(arch);
+  return g;
+}
+
+
+// ===== BUILD WORLD =====
+function buildWorld(){
+  // Ground
+  const groundGeo=new THREE.PlaneGeometry(CITY_SIZE*2,CITY_SIZE*2,60,60);
+  // Displace vertices for organic feel
+  const pos=groundGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i);
+    pos.setZ(i,(Math.sin(x*0.3)*Math.cos(y*0.3))*0.1);
+  }
+  groundGeo.computeVertexNormals();
+  const ground=new THREE.Mesh(groundGeo,getMat(0xc8b48a,{rough:0.95}));
+  ground.rotation.x=-PI/2;ground.receiveShadow=true;
+  scene.add(ground);
+
+  // Agora floor (stone)
+  const agoraGeo=new THREE.CircleGeometry(12,24);
+  const agora=new THREE.Mesh(agoraGeo,getMat(0xd4c5a9,{rough:0.7}));
+  agora.rotation.x=-PI/2;agora.position.y=0.02;
+  scene.add(agora);
+
+  // Fountain in center
+  const fountain=createFountain();
+  fountain.position.set(0,0,0);
+  scene.add(fountain);
+
+  // Market stalls around agora
+  const stallColors=[0xc62828,0x1565c0,0x2e7d32,0xf9a825];
+  for(let i=0;i<8;i++){
+    const angle=i*TAU/8;
+    const r=8+Math.random()*2;
+    const stall=new THREE.Group();
+    const base=box(1.5,0.8,1,0x8d6e63);base.position.y=0.4;stall.add(base);
+    const cloth=box(1.8,0.05,1.3,stallColors[i%4]);cloth.position.y=1.6;cloth.rotation.z=0.1;stall.add(cloth);
+    const pole1=cyl(0.04,0.04,1.2,4,0x5d4037);pole1.position.set(-0.7,1,0);stall.add(pole1);
+    const pole2=cyl(0.04,0.04,1.2,4,0x5d4037);pole2.position.set(0.7,1,0);stall.add(pole2);
+    stall.position.set(Math.cos(angle)*r,0,Math.sin(angle)*r);
+    stall.rotation.y=angle+PI;
+    scene.add(stall);
+  }
+
+  // Build temples for each goddess
+  Object.entries(GODDESSES).forEach(([key,g])=>{
+    const temple=createTemple(g);
+    temple.position.set(g.position.x,0,g.position.z);
+    temple.rotation.y=Math.atan2(-g.position.x,-g.position.z);
+    scene.add(temple);
+
+    // Goddess NPC in front of temple
+    const npcMesh=createGoddessNPC(g);
+    const facing=Math.atan2(-g.position.x,-g.position.z);
+    const frontX=g.position.x+Math.sin(facing)*5;
+    const frontZ=g.position.z+Math.cos(facing)*5;
+    npcMesh.position.set(frontX,0,frontZ);
+    npcMesh.rotation.y=facing+PI;
+    scene.add(npcMesh);
+    npcs.push({mesh:npcMesh,key,type:'goddess',data:g,interacted:false});
+
+    // Quest marker (pillar of light at objective)
+    const marker=createQuestMarker(g.color);
+    marker.position.set(g.quest.objectivePos.x,0,g.quest.objectivePos.z);
+    marker.visible=false;
+    marker.userData.goddessKey=key;
+    scene.add(marker);
+
+    // Quest item pickup
+    const pickup=createPickupItem(g.quest.itemEmoji,g.color);
+    pickup.position.set(g.quest.objectivePos.x,1,g.quest.objectivePos.z);
+    pickup.visible=false;
+    scene.add(pickup);
+    pickups.push({mesh:pickup,key:'quest_'+key,goddessKey:key,type:'quest',collected:false});
+
+    // Monster near objective
+    const monsterMesh=createMonster(MONSTERS[g.quest.monster],g.quest.monster);
+    monsterMesh.position.set(g.quest.objectivePos.x+(Math.random()-0.5)*4,0,g.quest.objectivePos.z+(Math.random()-0.5)*4);
+    scene.add(monsterMesh);
+    npcs.push({mesh:monsterMesh,key:g.quest.monster+'_'+key,type:'monster',data:MONSTERS[g.quest.monster],
+      hp:MONSTERS[g.quest.monster].hp,maxHp:MONSTERS[g.quest.monster].hp,alive:true,
+      goddessKey:key,attackCD:0,hpBar:null,aggroRange:8,patrolCenter:monsterMesh.position.clone()});
+  });
+
+  // Streets — stone paths connecting agora to temples
+  Object.values(GODDESSES).forEach(g=>{
+    createPath(0,0,g.position.x,g.position.z);
+  });
+
+  // Scatter olive trees
+  for(let i=0;i<60;i++){
+    const angle=Math.random()*TAU;
+    const r=15+Math.random()*35;
+    const x=Math.cos(angle)*r,z=Math.sin(angle)*r;
+    // Don't place on paths/temples
+    if(Math.abs(x)<3&&Math.abs(z)<3)continue;
+    let tooClose=false;
+    Object.values(GODDESSES).forEach(g=>{
+      if(Math.hypot(x-g.position.x,z-g.position.z)<8)tooClose=true;
+    });
+    if(tooClose)continue;
+    const tree=Math.random()>0.4?createOliveTree():createCypressTree();
+    tree.position.set(x,0,z);
+    tree.scale.setScalar(0.8+Math.random()*0.5);
+    scene.add(tree);
+  }
+
+  // Greek buildings around city
+  for(let i=0;i<25;i++){
+    const angle=Math.random()*TAU;
+    const r=12+Math.random()*30;
+    const x=Math.cos(angle)*r,z=Math.sin(angle)*r;
+    let tooClose=false;
+    Object.values(GODDESSES).forEach(g=>{
+      if(Math.hypot(x-g.position.x,z-g.position.z)<10)tooClose=true;
+    });
+    if(Math.abs(x)<10&&Math.abs(z)<10)tooClose=true;
+    if(tooClose)continue;
+    const bld=createGreekBuilding(3+Math.random()*3,2+Math.random()*2,2+Math.random()*2);
+    bld.position.set(x,0,z);
+    bld.rotation.y=Math.random()*TAU;
+    scene.add(bld);
+  }
+
+  // Amphoras
+  for(let i=0;i<20;i++){
+    const a=createAmphora();
+    const angle=Math.random()*TAU,r=5+Math.random()*35;
+    a.position.set(Math.cos(angle)*r,0,Math.sin(angle)*r);
+    a.scale.setScalar(0.5+Math.random()*0.5);
+    a.rotation.y=Math.random()*TAU;
+    scene.add(a);
+  }
+
+  // Torches along paths
+  for(let i=0;i<30;i++){
+    const t=createTorch();
+    const angle=Math.random()*TAU,r=5+Math.random()*30;
+    t.position.set(Math.cos(angle)*r,0,Math.sin(angle)*r);
+    scene.add(t);
+  }
+
+  // City walls
+  const wallDist=48;
+  for(let i=0;i<4;i++){
+    const rot=i*PI/2;
+    const wall=createCityWall(90,4);
+    wall.position.set(Math.sin(rot)*wallDist,0,Math.cos(rot)*wallDist);
+    wall.rotation.y=rot;
+    scene.add(wall);
+
+    // Gates at cardinal directions
+    const gate=createGate(5);
+    gate.position.set(Math.sin(rot)*wallDist,0,Math.cos(rot)*wallDist);
+    gate.rotation.y=rot;
+    scene.add(gate);
+  }
+
+  // Weapon pickups
+  const swordPickup=createPickupItem('⚔️',0xcd7f32);
+  swordPickup.position.set(5,0.8,6);scene.add(swordPickup);
+  pickups.push({mesh:swordPickup,key:'weapon_sword',type:'weapon',weaponKey:'sword',collected:false});
+
+  const daggerPickup=createPickupItem('🗡️',0xc0c0c0);
+  daggerPickup.position.set(-8,0.8,8);scene.add(daggerPickup);
+  pickups.push({mesh:daggerPickup,key:'weapon_dagger',type:'weapon',weaponKey:'dagger',collected:false});
+
+  // Health pickups (golden apples)
+  for(let i=0;i<8;i++){
+    const apple=createPickupItem('🍎',0xffd700);
+    const a=Math.random()*TAU,r=10+Math.random()*30;
+    apple.position.set(Math.cos(a)*r,0.6,Math.sin(a)*r);
+    scene.add(apple);
+    pickups.push({mesh:apple,key:'health_'+i,type:'health',collected:false});
+  }
+
+  // Distant mountains
+  for(let i=0;i<8;i++){
+    const angle=i*TAU/8+Math.random()*0.3;
+    const r=70+Math.random()*15;
+    const mt=cone(8+Math.random()*5,12+Math.random()*10,5,0x8d7b6a);
+    mt.position.set(Math.cos(angle)*r,0,Math.sin(angle)*r);
+    scene.add(mt);
+  }
+}
+
+function createPath(x1,z1,x2,z2){
+  const dx=x2-x1,dz=z2-z1;
+  const len=Math.sqrt(dx*dx+dz*dz);
+  const steps=Math.floor(len/1.5);
+  for(let i=0;i<steps;i++){
+    const t=i/steps;
+    const x=x1+dx*t+(Math.random()-0.5)*0.5;
+    const z=z1+dz*t+(Math.random()-0.5)*0.5;
+    const stone=box(1.2+Math.random()*0.5,0.05,1.2+Math.random()*0.5,
+      0xd4c5a9+Math.floor(Math.random()*0x101010));
+    stone.position.set(x,0.02,z);
+    stone.rotation.y=Math.random()*0.3;
+    stone.receiveShadow=true;
+    scene.add(stone);
+  }
+}
+
+function createQuestMarker(color){
+  const g=new THREE.Group();
+  const beam=cyl(0.1,0.1,15,6,color,{emissive:color,emissiveIntensity:0.5,transparent:true,opacity:0.3});
+  beam.position.y=7.5;g.add(beam);
+  const orb=sphere(0.3,color,{emissive:color,emissiveIntensity:0.8});
+  orb.position.y=0.5;g.add(orb);
+  const light=new THREE.PointLight(color,1,10);light.position.y=1;g.add(light);
+  return g;
+}
+
+function createPickupItem(emoji,color){
+  const g=new THREE.Group();
+  // Glowing orb
+  const orb=sphere(0.3,color,{emissive:color,emissiveIntensity:0.5});
+  g.add(orb);
+  // Sparkle ring
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.5,0.02,6,16),
+    getMat(0xffd700,{emissive:0xffd700,emissiveIntensity:0.3}));
+  ring.rotation.x=PI/2;
+  g.add(ring);
+  const light=new THREE.PointLight(color,0.5,4);g.add(light);
+  g.userData.emoji=emoji;
+  return g;
+}
+
+
+// ===== PLAYER CHARACTER =====
+function createPlayer(){
+  playerGroup=new THREE.Group();
+
+  // Body (chiton/dress)
+  const body=cyl(0.18,0.25,0.6,8,0xf5f0e8);body.position.y=0.6;playerGroup.add(body);
+  // Gold belt
+  const belt=cyl(0.2,0.2,0.06,8,0xdaa520,{metal:0.5});belt.position.y=0.65;playerGroup.add(belt);
+  // Shoulders
+  const shoulders=box(0.5,0.08,0.25,0xf5f0e8);shoulders.position.y=0.92;playerGroup.add(shoulders);
+  // Head
+  const head=sphere(0.15,0xfdbcb4);head.position.y=1.1;playerGroup.add(head);
+  // Hair (dark, flowing)
+  const hair=sphere(0.16,0x3e2723);hair.position.y=1.15;hair.scale.set(1.05,0.9,1.05);playerGroup.add(hair);
+  const hairBack=box(0.2,0.25,0.1,0x3e2723);hairBack.position.set(0,0.98,-0.08);playerGroup.add(hairBack);
+  // Eyes
+  const le=sphere(0.02,0x333333);le.position.set(-0.05,1.1,0.13);playerGroup.add(le);
+  const re=sphere(0.02,0x333333);re.position.set(0.05,1.1,0.13);playerGroup.add(re);
+  // Arms
+  const lArm=cyl(0.04,0.04,0.35,6,0xfdbcb4);lArm.position.set(-0.28,0.75,0);playerGroup.add(lArm);
+  const rArm=cyl(0.04,0.04,0.35,6,0xfdbcb4);rArm.position.set(0.28,0.75,0);playerGroup.add(rArm);
+  // Legs
+  const lLeg=cyl(0.05,0.05,0.3,6,0xfdbcb4);lLeg.position.set(-0.08,0.15,0);playerGroup.add(lLeg);
+  const rLeg=cyl(0.05,0.05,0.3,6,0xfdbcb4);rLeg.position.set(0.08,0.15,0);playerGroup.add(rLeg);
+  // Sandals
+  const lSandal=box(0.1,0.03,0.15,0x8d6e63);lSandal.position.set(-0.08,0.02,0);playerGroup.add(lSandal);
+  const rSandal=box(0.1,0.03,0.15,0x8d6e63);rSandal.position.set(0.08,0.02,0);playerGroup.add(rSandal);
+
+  // Weapon holder (will swap mesh)
+  const weaponGroup=new THREE.Group();
+  weaponGroup.name='weapon';
+  weaponGroup.position.set(0.35,0.7,0.1);
+  playerGroup.add(weaponGroup);
+  updateWeaponMesh();
+
+  playerGroup.position.copy(playerPos);
+  playerGroup.castShadow=true;
+  scene.add(playerGroup);
+}
+
+function updateWeaponMesh(){
+  const wg=playerGroup.getObjectByName('weapon');
+  while(wg.children.length)wg.remove(wg.children[0]);
+  if(state.weapon==='torch'){
+    const pole=cyl(0.03,0.04,0.5,5,0x5d4037);pole.position.y=0.25;wg.add(pole);
+    const flame=sphere(0.06,0xff6600,{emissive:0xff4400,emissiveIntensity:0.8});flame.position.y=0.55;wg.add(flame);
+    const tl=new THREE.PointLight(0xff6600,0.6,4);tl.position.y=0.55;wg.add(tl);
+  } else if(state.weapon==='sword'){
+    const blade=box(0.04,0.6,0.01,0xcd7f32,{metal:0.6});blade.position.y=0.35;wg.add(blade);
+    const guard=box(0.15,0.03,0.03,0xdaa520,{metal:0.5});guard.position.y=0.05;wg.add(guard);
+    const grip=cyl(0.025,0.025,0.12,5,0x5d4037);grip.position.y=-0.02;wg.add(grip);
+  } else if(state.weapon==='dagger'){
+    const blade=box(0.03,0.3,0.01,0xc0c0c0,{metal:0.7});blade.position.y=0.2;wg.add(blade);
+    const guard=box(0.1,0.025,0.025,0xc0c0c0,{metal:0.5});guard.position.y=0.04;wg.add(guard);
+    const grip=cyl(0.02,0.02,0.1,5,0x3e2723);grip.position.y=-0.02;wg.add(grip);
+  }
+}
+
+// ===== GODDESS NPC MESH =====
+function createGoddessNPC(goddess){
+  const g=new THREE.Group();
+  // Robe (taller, more elegant)
+  const body=cyl(0.2,0.35,1.2,8,goddess.robeColor);body.position.y=0.7;g.add(body);
+  // Belt/sash
+  const sash=cyl(0.22,0.22,0.06,8,goddess.accent,{metal:0.4});sash.position.y=0.8;g.add(sash);
+  // Head
+  const head=sphere(0.16,0xfdbcb4);head.position.y=1.5;g.add(head);
+  // Hair
+  const hair=sphere(0.18,0x5d4037);hair.position.y=1.55;g.add(hair);
+  // Crown/circlet
+  const crown=cyl(0.14,0.14,0.05,8,0xdaa520,{metal:0.6,emissive:0xdaa520,emissiveIntensity:0.2});
+  crown.position.y=1.7;g.add(crown);
+  // Arms
+  const la=cyl(0.05,0.05,0.5,6,goddess.robeColor);la.position.set(-0.3,1.0,0);la.rotation.z=0.2;g.add(la);
+  const ra=cyl(0.05,0.05,0.5,6,goddess.robeColor);ra.position.set(0.3,1.0,0);ra.rotation.z=-0.2;g.add(ra);
+  // Aura glow
+  const aura=new THREE.PointLight(goddess.color,0.6,5);aura.position.y=1;g.add(aura);
+  // Floating indicator
+  const indicator=sphere(0.1,goddess.color,{emissive:goddess.color,emissiveIntensity:0.8});
+  indicator.position.y=2.2;indicator.name='indicator';
+  g.add(indicator);
+  return g;
+}
+
+// ===== MONSTER MESHES =====
+function createMonster(data,type){
+  const g=new THREE.Group();
+  const c=data.color;const s=data.size;
+
+  if(type==='sphinx'){
+    // Lion body
+    const body=box(1*s,0.5*s,0.7*s,c);body.position.y=0.4*s;g.add(body);
+    // Human head
+    const head=sphere(0.25*s,0xfdbcb4);head.position.set(0.4*s,0.8*s,0);g.add(head);
+    const headdress=box(0.35*s,0.3*s,0.3*s,0xdaa520,{metal:0.4});headdress.position.set(0.4*s,1.0*s,0);g.add(headdress);
+    // Wings
+    const lwing=box(0.02,0.6*s,0.8*s,0xb8860b);lwing.position.set(0,0.7*s,-0.5*s);lwing.rotation.x=0.3;g.add(lwing);
+    const rwing=box(0.02,0.6*s,0.8*s,0xb8860b);rwing.position.set(0,0.7*s,0.5*s);rwing.rotation.x=-0.3;g.add(rwing);
+  } else if(type==='cyclops'){
+    // Large humanoid
+    const body=cyl(0.4*s,0.3*s,1.2*s,6,c);body.position.y=0.8*s;g.add(body);
+    const head=sphere(0.3*s,c);head.position.y=1.6*s;g.add(head);
+    // ONE big eye
+    const eye=sphere(0.12*s,0xffffff);eye.position.set(0,1.6*s,0.25*s);g.add(eye);
+    const pupil=sphere(0.06*s,0xff0000);pupil.position.set(0,1.6*s,0.33*s);g.add(pupil);
+    // Club
+    const club=cyl(0.08*s,0.06*s,1*s,5,0x5d4037);club.position.set(0.4*s,0.6*s,0);club.rotation.z=-0.4;g.add(club);
+    // Legs
+    const ll=cyl(0.12*s,0.12*s,0.5*s,5,c);ll.position.set(-0.15*s,0.25*s,0);g.add(ll);
+    const rl=cyl(0.12*s,0.12*s,0.5*s,5,c);rl.position.set(0.15*s,0.25*s,0);g.add(rl);
+  } else if(type==='minotaur'){
+    const body=cyl(0.35*s,0.25*s,1*s,6,c);body.position.y=0.7*s;g.add(body);
+    const head=box(0.3*s,0.3*s,0.3*s,c);head.position.y=1.4*s;g.add(head);
+    // Horns
+    const lh=cone(0.04*s,0.3*s,5,0xf5f0e8);lh.position.set(-0.15*s,1.6*s,0);lh.rotation.z=0.3;g.add(lh);
+    const rh=cone(0.04*s,0.3*s,5,0xf5f0e8);rh.position.set(0.15*s,1.6*s,0);rh.rotation.z=-0.3;g.add(rh);
+    // Snout
+    const snout=box(0.15*s,0.1*s,0.15*s,c);snout.position.set(0,1.3*s,0.18*s);g.add(snout);
+    // Red eyes
+    const le=sphere(0.03*s,0xff0000);le.position.set(-0.08*s,1.45*s,0.14*s);g.add(le);
+    const re=sphere(0.03*s,0xff0000);re.position.set(0.08*s,1.45*s,0.14*s);g.add(re);
+  } else if(type==='harpy'){
+    const body=cone(0.2*s,0.6*s,6,c);body.position.y=0.5*s;g.add(body);
+    const head=sphere(0.12*s,0xfdbcb4);head.position.y=0.9*s;g.add(head);
+    // Wings
+    const lw=box(0.6*s,0.02,0.4*s,0x455a64);lw.position.set(-0.4*s,0.7*s,0);lw.rotation.z=0.3;lw.name='lwing';g.add(lw);
+    const rw=box(0.6*s,0.02,0.4*s,0x455a64);rw.position.set(0.4*s,0.7*s,0);rw.rotation.z=-0.3;rw.name='rwing';g.add(rw);
+    // Talons
+    const lt=cone(0.06*s,0.15*s,4,0x5d4037);lt.position.set(-0.1*s,0.1*s,0);g.add(lt);
+    const rt=cone(0.06*s,0.15*s,4,0x5d4037);rt.position.set(0.1*s,0.1*s,0);g.add(rt);
+  } else if(type==='gorgon'){
+    const body=cyl(0.25*s,0.3*s,1*s,8,c);body.position.y=0.6*s;g.add(body);
+    const head=sphere(0.2*s,0x7b8a3e);head.position.y=1.3*s;g.add(head);
+    // Snake hair
+    for(let i=0;i<8;i++){
+      const snake=cyl(0.02*s,0.02*s,0.35*s,4,0x2e7d32);
+      const a=i*TAU/8;
+      snake.position.set(Math.cos(a)*0.15*s,1.5*s,Math.sin(a)*0.15*s);
+      snake.rotation.x=Math.random()*0.5-0.25;
+      snake.rotation.z=Math.random()*0.5-0.25;
+      snake.name='snake_'+i;
+      g.add(snake);
+    }
+    // Glowing eyes
+    const le=sphere(0.03*s,0x00ff00,{emissive:0x00ff00,emissiveIntensity:1});le.position.set(-0.07*s,1.3*s,0.17*s);g.add(le);
+    const re=sphere(0.03*s,0x00ff00,{emissive:0x00ff00,emissiveIntensity:1});re.position.set(0.07*s,1.3*s,0.17*s);g.add(re);
+  } else if(type==='chimera'){
+    // Lion front
+    const front=box(0.5*s,0.5*s,0.4*s,c);front.position.set(0.2*s,0.4*s,0);g.add(front);
+    const lionHead=sphere(0.2*s,c);lionHead.position.set(0.5*s,0.7*s,0);g.add(lionHead);
+    // Mane
+    const mane=sphere(0.25*s,0xb8860b);mane.position.set(0.5*s,0.75*s,0);mane.scale.set(1,0.8,1);g.add(mane);
+    // Goat middle
+    const mid=box(0.3*s,0.35*s,0.35*s,0x8d6e63);mid.position.set(-0.1*s,0.3*s,0);g.add(mid);
+    const goatHead=sphere(0.12*s,0x8d6e63);goatHead.position.set(-0.1*s,0.65*s,0);g.add(goatHead);
+    const gh1=cone(0.02*s,0.15*s,4,0xf5f0e8);gh1.position.set(-0.15*s,0.8*s,0);gh1.rotation.z=0.2;g.add(gh1);
+    const gh2=cone(0.02*s,0.15*s,4,0xf5f0e8);gh2.position.set(-0.05*s,0.8*s,0);gh2.rotation.z=-0.2;g.add(gh2);
+    // Snake tail
+    const tail=cyl(0.06*s,0.02*s,0.6*s,5,0x2e7d32);tail.position.set(-0.5*s,0.3*s,0);tail.rotation.z=0.8;g.add(tail);
+    const tailHead=sphere(0.04*s,0x4a148c);tailHead.position.set(-0.75*s,0.6*s,0);g.add(tailHead);
+    // Legs
+    for(const dx of [-0.15,0.15,0.35,-0.35]){
+      const leg=cyl(0.05*s,0.05*s,0.25*s,4,c);leg.position.set(dx*s,0.12*s,0);g.add(leg);
+    }
+  }
+
+  // HP bar (billboard)
+  const hpCanvas=document.createElement('canvas');hpCanvas.width=64;hpCanvas.height=8;
+  const hpTex=new THREE.CanvasTexture(hpCanvas);
+  const hpSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:hpTex,transparent:true}));
+  hpSprite.scale.set(1.5,0.2,1);
+  hpSprite.position.y=(type==='cyclops'?2.2:type==='chimera'?1.3:1.8)*s;
+  hpSprite.name='hpbar';
+  g.add(hpSprite);
+
+  g.userData.monsterType=type;
+  return g;
+}
+
+function updateMonsterHPBar(npc){
+  const sprite=npc.mesh.getObjectByName('hpbar');
+  if(!sprite)return;
+  const canvas=sprite.material.map.image;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,64,8);
+  ctx.fillStyle='#333';ctx.fillRect(0,0,64,8);
+  const pct=npc.hp/npc.maxHp;
+  ctx.fillStyle=pct>0.5?'#4CAF50':pct>0.25?'#ff9800':'#f44336';
+  ctx.fillRect(1,1,62*pct,6);
+  sprite.material.map.needsUpdate=true;
+}
+
+
+// ===== COMBAT =====
+function attackNearbyMonster(){
+  if(state.attackCooldown>0||state.inDialogue||state.paused)return;
+  const w=WEAPONS[state.weapon];
+  let closest=null,closestDist=w.range;
+  npcs.forEach(n=>{
+    if(n.type!=='monster'||!n.alive)return;
+    const d=playerPos.distanceTo(n.mesh.position);
+    if(d<closestDist){closestDist=d;closest=n;}
+  });
+  if(!closest)return;
+  state.attackCooldown=w.speed;
+  isAttacking=true;attackTimer=200;
+
+  closest.hp-=w.damage;
+  updateMonsterHPBar(closest);
+  spawnDamageParticles(closest.mesh.position,0xff4444);
+
+  if(closest.hp<=0){
+    closest.alive=false;
+    spawnDeathParticles(closest.mesh.position);
+    // Remove mesh after brief delay
+    setTimeout(()=>{
+      scene.remove(closest.mesh);
+      // Show quest item if this was a quest monster
+      if(closest.goddessKey&&state.quests[closest.goddessKey]==='active'){
+        const pickup=pickups.find(p=>p.goddessKey===closest.goddessKey&&p.type==='quest');
+        if(pickup){pickup.mesh.visible=true;}
+        // Show quest marker
+        scene.traverse(c=>{
+          if(c.userData.goddessKey===closest.goddessKey)c.visible=true;
+        });
+      }
+    },500);
+  }
+}
+
+function monsterAI(npc,dt){
+  if(!npc.alive)return;
+  const dist=playerPos.distanceTo(npc.mesh.position);
+  const data=npc.data;
+
+  // Animate
+  const t=clock.elapsedTime;
+  npc.mesh.position.y=Math.sin(t*2+npc.mesh.position.x)*0.05;
+
+  // Harpy flies
+  if(npc.mesh.userData.monsterType==='harpy'){
+    npc.mesh.position.y=1.5+Math.sin(t*1.5)*0.5;
+    const lw=npc.mesh.getObjectByName('lwing');
+    const rw=npc.mesh.getObjectByName('rwing');
+    if(lw)lw.rotation.z=Math.sin(t*6)*0.6+0.3;
+    if(rw)rw.rotation.z=-Math.sin(t*6)*0.6-0.3;
+  }
+
+  // Gorgon snake hair
+  if(npc.mesh.userData.monsterType==='gorgon'){
+    for(let i=0;i<8;i++){
+      const s=npc.mesh.getObjectByName('snake_'+i);
+      if(s){s.rotation.x=Math.sin(t*3+i)*0.4;s.rotation.z=Math.cos(t*2.5+i*0.5)*0.3;}
+    }
+  }
+
+  if(dist<npc.aggroRange){
+    // Chase player
+    const dir=new THREE.Vector3().subVectors(playerPos,npc.mesh.position).normalize();
+    npc.mesh.position.x+=dir.x*data.speed;
+    npc.mesh.position.z+=dir.z*data.speed;
+    npc.mesh.lookAt(playerPos.x,npc.mesh.position.y,playerPos.z);
+
+    // Attack player
+    if(dist<2&&npc.attackCD<=0){
+      state.health-=data.damage;
+      npc.attackCD=2000;
+      spawnDamageParticles(playerPos,0xffaa00);
+      updateHUD();
+      if(state.health<=0){
+        respawnPlayer();
+      }
+    }
+    if(npc.attackCD>0)npc.attackCD-=dt*1000;
+  } else {
+    // Patrol near center
+    const toCenter=new THREE.Vector3().subVectors(npc.patrolCenter,npc.mesh.position);
+    if(toCenter.length()>3){
+      toCenter.normalize();
+      npc.mesh.position.x+=toCenter.x*data.speed*0.3;
+      npc.mesh.position.z+=toCenter.z*data.speed*0.3;
+    }
+  }
+}
+
+function respawnPlayer(){
+  state.health=state.maxHealth;
+  playerPos.set(0,0,2);
+  playerGroup.position.copy(playerPos);
+  updateHUD();
+  showFlash('You have been returned to the Agora...','#ff6600');
+}
+
+// ===== PARTICLES =====
+function spawnDamageParticles(pos,color){
+  for(let i=0;i<8;i++){
+    const p=sphere(0.05,color,{emissive:color,emissiveIntensity:0.8});
+    p.position.copy(pos);p.position.y+=0.5+Math.random();
+    scene.add(p);
+    particles.push({
+      mesh:p,
+      vel:new THREE.Vector3((Math.random()-0.5)*0.1,Math.random()*0.1,(Math.random()-0.5)*0.1),
+      life:30
+    });
+  }
+}
+function spawnDeathParticles(pos){
+  for(let i=0;i<20;i++){
+    const c=[0xffd700,0xff6600,0xff4444][i%3];
+    const p=sphere(0.08,c,{emissive:c,emissiveIntensity:1});
+    p.position.copy(pos);p.position.y+=Math.random()*2;
+    scene.add(p);
+    particles.push({
+      mesh:p,
+      vel:new THREE.Vector3((Math.random()-0.5)*0.15,Math.random()*0.15+0.05,(Math.random()-0.5)*0.15),
+      life:50
+    });
+  }
+}
+function spawnMagicParticles(pos,color){
+  for(let i=0;i<12;i++){
+    const p=sphere(0.04,color,{emissive:color,emissiveIntensity:1});
+    p.position.copy(pos);
+    scene.add(p);
+    const a=i*TAU/12;
+    particles.push({
+      mesh:p,
+      vel:new THREE.Vector3(Math.cos(a)*0.05,0.08,Math.sin(a)*0.05),
+      life:40
+    });
+  }
+}
+
+function updateParticles(){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.mesh.position.add(p.vel);
+    p.vel.y-=0.002;
+    p.life--;
+    p.mesh.material.opacity=p.life/30;
+    p.mesh.material.transparent=true;
+    if(p.life<=0){
+      scene.remove(p.mesh);
+      particles.splice(i,1);
+    }
+  }
+}
+
+// ===== DIALOGUE SYSTEM =====
+let dialogueCallback=null;
+let dialogueTyping=false;
+let dialogueFull='';
+let _dialogueInterval=null;
+
+function showDialogue(portrait,speaker,text,onDone){
+  state.inDialogue=true;
+  const box=document.getElementById('dialogue-box');
+  const portEl=document.getElementById('dialogue-portrait');
+  const speakerEl=document.getElementById('dialogue-speaker');
+  const textEl=document.getElementById('dialogue-text');
+  portEl.textContent=portrait;
+  speakerEl.textContent=speaker;
+  textEl.textContent='';
+  dialogueFull=text;
+  dialogueCallback=onDone||null;
+  dialogueTyping=true;
+  box.classList.add('active');
+  if(_dialogueInterval)clearInterval(_dialogueInterval);
+  let i=0;
+  _dialogueInterval=setInterval(()=>{
+    if(i<text.length){textEl.textContent+=text[i];i++;}
+    else{clearInterval(_dialogueInterval);_dialogueInterval=null;dialogueTyping=false;}
+  },25);
+}
+
+function advanceDialogue(){
+  if(dialogueTyping){
+    if(_dialogueInterval)clearInterval(_dialogueInterval);
+    _dialogueInterval=null;
+    document.getElementById('dialogue-text').textContent=dialogueFull;
+    dialogueTyping=false;
+    return;
+  }
+  // Check queue
+  if(state.dialogueQueue.length>0){
+    const next=state.dialogueQueue.shift();
+    showDialogue(next.portrait,next.speaker,next.text,next.onDone);
+    return;
+  }
+  // Close
+  document.getElementById('dialogue-box').classList.remove('active');
+  state.inDialogue=false;
+  if(dialogueCallback){const cb=dialogueCallback;dialogueCallback=null;cb();}
+}
+
+function queueDialogue(entries){
+  // entries: [{portrait,speaker,text},...] last one can have onDone
+  if(entries.length===0)return;
+  const first=entries.shift();
+  state.dialogueQueue=entries;
+  showDialogue(first.portrait,first.speaker,first.text,first.onDone||null);
+}
+
+// ===== INTERACTION =====
+function checkInteractions(){
+  // Goddess NPCs
+  npcs.forEach(npc=>{
+    if(npc.type!=='goddess')return;
+    const dist=playerPos.distanceTo(npc.mesh.position);
+    const indicator=npc.mesh.getObjectByName('indicator');
+    if(indicator)indicator.visible=dist<INTERACT_RANGE+2;
+    if(dist<INTERACT_RANGE&&!state.inDialogue&&!npc.interacted){
+      interactGoddess(npc);
+    }
+  });
+
+  // Pickups
+  pickups.forEach(p=>{
+    if(p.collected||!p.mesh.visible)return;
+    const dist=playerPos.distanceTo(p.mesh.position);
+    if(dist<PICKUP_RANGE){
+      collectPickup(p);
+    }
+  });
+}
+
+function interactGoddess(npc){
+  npc.interacted=true;
+  setTimeout(()=>{npc.interacted=false;},3000);
+  const g=npc.data;
+  const key=npc.key;
+  const questState=state.quests[key];
+
+  if(!questState||questState==='available'){
+    // First meeting: greeting + quest offer
+    queueDialogue([
+      {portrait:g.emoji,speaker:g.name+', '+g.title,text:g.greeting},
+      {portrait:g.emoji,speaker:g.name,text:g.quest.description,
+        onDone:()=>{
+          state.quests[key]='active';
+          state.activeQuest=key;
+          document.getElementById('hud-quest-text').textContent=g.quest.description;
+          showFlash('Quest accepted: '+g.quest.name,'#daa520');
+          // Make monster visible/active and show quest marker
+          npcs.filter(n=>n.goddessKey===key&&n.type==='monster').forEach(n=>{n.alive=true;});
+          updateQuestLog();
+        }
+      }
+    ]);
+  } else if(questState==='active'){
+    // Check if player has the quest item
+    const hasItem=state.inventory.find(it=>it.key==='quest_'+key);
+    if(hasItem){
+      // Quest complete!
+      queueDialogue([
+        {portrait:g.emoji,speaker:g.name,text:g.completionText},
+        {portrait:g.emoji,speaker:g.name,text:'📖 '+g.myth.title+': '+g.myth.text,
+          onDone:()=>{
+            state.quests[key]='completed';
+            state.completedCount++;
+            state.codex.push(g.myth);
+            state.inventory.push({key:'reward_'+key,emoji:g.reward.emoji,name:g.reward.name,desc:g.reward.desc});
+            showItemPopup(g.reward.emoji,g.reward.name,g.reward.desc);
+            spawnMagicParticles(npc.mesh.position,g.color);
+            updateInventoryUI();
+            updateQuestLog();
+            updateCodexUI();
+            if(state.activeQuest===key)state.activeQuest=null;
+            document.getElementById('hud-quest-text').textContent=
+              state.completedCount>=6?'All quests complete! You are a true hero!':'Explore and speak to the Goddesses';
+            if(state.completedCount>=6)setTimeout(showVictory,2000);
+          }
+        }
+      ]);
+    } else {
+      showDialogue(g.emoji,g.name,"You haven't found "+g.quest.itemName+" yet. Keep searching!",null);
+    }
+  } else if(questState==='completed'){
+    showDialogue(g.emoji,g.name,"Thank you again, brave Alma! Your deeds shall be remembered on Olympus.",null);
+  }
+}
+
+function collectPickup(p){
+  p.collected=true;
+  p.mesh.visible=false;
+  spawnMagicParticles(p.mesh.position,0xffd700);
+
+  if(p.type==='quest'){
+    const g=GODDESSES[p.goddessKey];
+    state.inventory.push({key:p.key,emoji:g.quest.itemEmoji,name:g.quest.itemName,desc:g.quest.itemDesc});
+    showItemPopup(g.quest.itemEmoji,g.quest.itemName,g.quest.itemDesc);
+    showFlash('Found: '+g.quest.itemName+'! Return to '+g.name,'#ffd700');
+    updateInventoryUI();
+  } else if(p.type==='weapon'){
+    state.weapon=p.weaponKey;
+    updateWeaponMesh();
+    const w=WEAPONS[p.weaponKey];
+    showItemPopup(w.emoji,w.name,w.desc);
+    updateInventoryUI();
+  } else if(p.type==='health'){
+    state.health=Math.min(state.maxHealth,state.health+1);
+    updateHUD();
+    showFlash('❤️ Health restored!','#4CAF50');
+  }
+}
+
+
+// ===== UI FUNCTIONS =====
+function updateHUD(){
+  const hearts=document.getElementById('hud-hearts');
+  hearts.innerHTML='';
+  for(let i=0;i<state.maxHealth;i++){
+    const h=document.createElement('span');
+    h.className='hud-heart'+(i>=state.health?' lost':'');
+    h.textContent='❤️';
+    hearts.appendChild(h);
+  }
+}
+
+function updateInventoryUI(){
+  const bar=document.getElementById('inventory-bar');
+  bar.innerHTML='';
+  // Weapon slot
+  const ws=document.createElement('div');
+  ws.className='inv-slot equipped';
+  ws.textContent=WEAPONS[state.weapon].emoji;
+  ws.title=WEAPONS[state.weapon].name;
+  const wl=document.createElement('div');wl.className='inv-label';wl.textContent='weapon';ws.appendChild(wl);
+  bar.appendChild(ws);
+  // Items
+  state.inventory.forEach(item=>{
+    const slot=document.createElement('div');
+    slot.className='inv-slot';
+    slot.textContent=item.emoji;
+    slot.title=item.name;
+    slot.onclick=()=>showItemPopup(item.emoji,item.name,item.desc);
+    bar.appendChild(slot);
+  });
+}
+
+function updateQuestLog(){
+  const list=document.getElementById('quest-list');
+  list.innerHTML='';
+  Object.entries(GODDESSES).forEach(([key,g])=>{
+    const qs=state.quests[key]||'available';
+    const div=document.createElement('div');
+    div.className='quest-entry'+(qs==='completed'?' completed':'');
+    div.innerHTML=`<h3>${g.emoji} ${g.quest.name}</h3>
+      <p>${g.quest.description}</p>
+      <div class="quest-status">${qs==='completed'?'✅ Completed':qs==='active'?'⚔️ Active':'🔒 Available'}</div>`;
+    list.appendChild(div);
+  });
+}
+
+function updateCodexUI(){
+  const list=document.getElementById('codex-list');
+  list.innerHTML='';
+  if(state.codex.length===0){
+    list.innerHTML='<p style="color:#6495ed;text-align:center;opacity:0.6">Complete quests to discover mythology!</p>';
+    return;
+  }
+  state.codex.forEach(myth=>{
+    const div=document.createElement('div');
+    div.className='codex-entry';
+    div.innerHTML=`<h3>📜 ${myth.title}</h3><p>${myth.text}</p>`;
+    list.appendChild(div);
+  });
+}
+
+function showItemPopup(emoji,name,desc){
+  const popup=document.getElementById('item-popup');
+  document.getElementById('popup-icon').textContent=emoji;
+  document.getElementById('popup-name').textContent=name;
+  document.getElementById('popup-desc').textContent=desc;
+  popup.classList.add('active');
+  state.paused=true;
+}
+
+function hideItemPopup(){
+  document.getElementById('item-popup').classList.remove('active');
+  state.paused=false;
+}
+
+let flashTimeout;
+function showFlash(text,color){
+  let el=document.getElementById('flash-msg');
+  if(!el){
+    el=document.createElement('div');el.id='flash-msg';
+    el.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:40;'+
+      'padding:12px 28px;border-radius:12px;font-family:Cinzel,serif;font-size:0.9rem;font-weight:700;'+
+      'pointer-events:none;transition:opacity 0.5s;text-align:center;max-width:80vw;'+
+      'backdrop-filter:blur(6px);border:1px solid rgba(218,165,32,0.3)';
+    document.body.appendChild(el);
+  }
+  el.textContent=text;
+  el.style.color=color;
+  el.style.background='rgba(20,12,5,0.9)';
+  el.style.opacity='1';
+  clearTimeout(flashTimeout);
+  flashTimeout=setTimeout(()=>{el.style.opacity='0';},2500);
+}
+
+function showVictory(){
+  const screen=document.getElementById('victory-screen');
+  const items=document.getElementById('victory-items');
+  items.innerHTML='';
+  state.inventory.filter(it=>it.key.startsWith('reward')).forEach(it=>{
+    const d=document.createElement('div');d.className='victory-item';d.textContent=it.emoji;d.title=it.name;
+    items.appendChild(d);
+  });
+  document.getElementById('hud').classList.remove('active');
+  document.getElementById('inventory-bar').classList.remove('active');
+  screen.classList.add('active');
+  state.paused=true;
+}
+
+// ===== INPUT =====
+const keys={};
+window.addEventListener('keydown',e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(e.key===' '||e.key==='Enter'){
+    e.preventDefault();
+    if(state.inDialogue){advanceDialogue();}
+    else{attackNearbyMonster();}
+  }
+  if(e.key.toLowerCase()==='q'){togglePanel('quest-panel');}
+  if(e.key.toLowerCase()==='m'){togglePanel('codex-panel');}
+  if(e.key.toLowerCase()==='e'&&!state.inDialogue){
+    // Force interact with nearest goddess
+    let closest=null,cd=INTERACT_RANGE+1;
+    npcs.forEach(n=>{
+      if(n.type!=='goddess')return;
+      const d=playerPos.distanceTo(n.mesh.position);
+      if(d<cd){cd=d;closest=n;}
+    });
+    if(closest){interactGoddess(closest);}
+  }
+});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+
+function togglePanel(id){
+  const panel=document.getElementById(id);
+  const isOpen=panel.classList.contains('active');
+  document.querySelectorAll('#quest-panel,#codex-panel').forEach(p=>p.classList.remove('active'));
+  if(!isOpen)panel.classList.add('active');
+  state.paused=!isOpen;
+}
+
+// Mobile joystick
+let joystickActive=false,joystickStartX=0,joystickStartY=0;
+const jBase=document.getElementById('joystick-base');
+const jKnob=document.getElementById('joystick-knob');
+
+if(jBase){
+  jBase.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    joystickActive=true;
+    const t=e.touches[0];
+    const rect=jBase.getBoundingClientRect();
+    joystickStartX=rect.left+rect.width/2;
+    joystickStartY=rect.top+rect.height/2;
+  },{passive:false});
+  window.addEventListener('touchmove',e=>{
+    if(!joystickActive)return;
+    const t=e.touches[0];
+    let dx=t.clientX-joystickStartX, dy=t.clientY-joystickStartY;
+    const maxR=50;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist>maxR){dx=dx/dist*maxR;dy=dy/dist*maxR;}
+    jKnob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    moveInput.x=dx/maxR;
+    moveInput.z=dy/maxR;
+  },{passive:false});
+  window.addEventListener('touchend',e=>{
+    if(!joystickActive)return;
+    joystickActive=false;
+    jKnob.style.transform='translate(-50%,-50%)';
+    moveInput.x=0;moveInput.z=0;
+  });
+}
+
+// Attack button (mobile)
+document.getElementById('attack-btn').addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(state.inDialogue){advanceDialogue();}
+  else{attackNearbyMonster();}
+},{passive:false});
+
+// Click on dialogue to advance
+document.getElementById('dialogue-box').addEventListener('click',advanceDialogue);
+document.getElementById('dialogue-box').addEventListener('touchstart',e=>{e.preventDefault();advanceDialogue();},{passive:false});
+
+// Panel buttons
+document.getElementById('btn-quest').addEventListener('click',()=>togglePanel('quest-panel'));
+document.getElementById('btn-codex').addEventListener('click',()=>togglePanel('codex-panel'));
+document.getElementById('quest-close').addEventListener('click',()=>{document.getElementById('quest-panel').classList.remove('active');state.paused=false;});
+document.getElementById('codex-close').addEventListener('click',()=>{document.getElementById('codex-panel').classList.remove('active');state.paused=false;});
+document.getElementById('popup-close').addEventListener('click',hideItemPopup);
+
+// Mouse camera orbit
+let isDragging=false,lastMouseX=0;
+let cameraAngle=0;
+document.addEventListener('mousedown',e=>{if(renderer&&e.target===renderer.domElement){isDragging=true;lastMouseX=e.clientX;}});
+document.addEventListener('mousemove',e=>{if(isDragging){cameraAngle+=(e.clientX-lastMouseX)*0.005;lastMouseX=e.clientX;}});
+document.addEventListener('mouseup',()=>{isDragging=false;});
+
+// Click on canvas to attack
+document.addEventListener('click',e=>{
+  if(renderer&&e.target===renderer.domElement&&!state.inDialogue&&!state.paused){
+    attackNearbyMonster();
+  }
+});
+
+
+// ===== GAME LOOP =====
+function updatePlayer(dt){
+  if(state.inDialogue||state.paused)return;
+
+  // Input
+  let mx=moveInput.x, mz=moveInput.z;
+  if(keys['w']||keys['arrowup'])mz=-1;
+  if(keys['s']||keys['arrowdown'])mz=1;
+  if(keys['a']||keys['arrowleft'])mx=-1;
+  if(keys['d']||keys['arrowright'])mx=1;
+
+  const isMoving=mx!==0||mz!==0;
+
+  if(isMoving){
+    // Movement relative to camera direction
+    const camDir=new THREE.Vector3();
+    camera.getWorldDirection(camDir);
+    camDir.y=0;camDir.normalize();
+    const camRight=new THREE.Vector3().crossVectors(camDir,new THREE.Vector3(0,1,0)).normalize();
+
+    const moveDir=new THREE.Vector3();
+    moveDir.addScaledVector(camRight,mx);
+    moveDir.addScaledVector(camDir,-mz);
+    moveDir.normalize();
+
+    playerPos.x+=moveDir.x*PLAYER_SPEED;
+    playerPos.z+=moveDir.z*PLAYER_SPEED;
+
+    // Clamp to world bounds
+    playerPos.x=Math.max(-CITY_SIZE/2,Math.min(CITY_SIZE/2,playerPos.x));
+    playerPos.z=Math.max(-CITY_SIZE/2,Math.min(CITY_SIZE/2,playerPos.z));
+
+    // Rotate to face movement direction
+    playerAngle=Math.atan2(moveDir.x,moveDir.z);
+  }
+
+  playerGroup.position.lerp(playerPos,0.2);
+  playerGroup.rotation.y+=(playerAngle-playerGroup.rotation.y)*0.15;
+
+  // Walk animation
+  const t=clock.elapsedTime;
+  if(isMoving){
+    const bob=Math.abs(Math.sin(t*8))*0.05;
+    playerGroup.position.y=bob;
+    // Arm swing
+    playerGroup.children.forEach(c=>{
+      if(c.position.x<-0.2&&c.geometry?.type==='CylinderGeometry'&&c.position.y>0.5)
+        c.rotation.x=Math.sin(t*8)*0.5;
+      if(c.position.x>0.2&&c.geometry?.type==='CylinderGeometry'&&c.position.y>0.5)
+        c.rotation.x=-Math.sin(t*8)*0.5;
+    });
+  }
+
+  // Attack animation
+  if(isAttacking){
+    attackTimer-=dt*1000;
+    const wg=playerGroup.getObjectByName('weapon');
+    if(wg)wg.rotation.x=-Math.sin(attackTimer/50)*1.5;
+    if(attackTimer<=0){isAttacking=false;if(wg)wg.rotation.x=0;}
+  }
+
+  // Cooldowns
+  if(state.attackCooldown>0)state.attackCooldown-=dt*1000;
+}
+
+function updateCamera(){
+  const offset=new THREE.Vector3(
+    Math.sin(cameraAngle)*8,
+    7,
+    Math.cos(cameraAngle)*8
+  );
+  const target=playerPos.clone();
+  const desired=target.clone().add(offset);
+  camera.position.lerp(desired,0.05);
+  camera.lookAt(target.x,target.y+1,target.z);
+}
+
+function updateWorld(dt){
+  const t=clock.elapsedTime;
+
+  // Torch flicker
+  torchLights.forEach(l=>{
+    l.intensity=0.6+Math.sin(t*10+l.position.x)*0.2+Math.random()*0.1;
+  });
+
+  // NPC bobbing
+  npcs.forEach(npc=>{
+    if(npc.type==='goddess'){
+      npc.mesh.position.y=Math.sin(t*1.5+npc.mesh.position.x)*0.03;
+      const ind=npc.mesh.getObjectByName('indicator');
+      if(ind)ind.position.y=2.2+Math.sin(t*3)*0.15;
+    }
+    if(npc.type==='monster'&&npc.alive){
+      monsterAI(npc,dt);
+    }
+  });
+
+  // Pickup bobbing
+  pickups.forEach(p=>{
+    if(!p.collected&&p.mesh.visible){
+      p.mesh.position.y=0.8+Math.sin(t*2+p.mesh.position.x)*0.2;
+      p.mesh.rotation.y=t*1.5;
+    }
+  });
+
+  // Fountain water particles
+  scene.traverse(obj=>{
+    if(obj.userData.isFountain&&Math.random()<0.3){
+      const wp=sphere(0.03,0x1565c0,{emissive:0x1565c0,emissiveIntensity:0.3,transparent:true,opacity:0.6});
+      wp.position.copy(obj.position);
+      wp.position.y+=1.8;
+      wp.position.x+=(Math.random()-0.5)*0.3;
+      wp.position.z+=(Math.random()-0.5)*0.3;
+      scene.add(wp);
+      particles.push({mesh:wp,vel:new THREE.Vector3((Math.random()-0.5)*0.02,0.03+Math.random()*0.02,(Math.random()-0.5)*0.02),life:25});
+    }
+  });
+
+  updateParticles();
+}
+
+function gameLoop(){
+  requestAnimationFrame(gameLoop);
+  const dt=Math.min(clock.getDelta(),0.05);
+
+  updatePlayer(dt);
+  updateCamera();
+  updateWorld(dt);
+  checkInteractions();
+
+  renderer.render(scene,camera);
+}
+
+// ===== INITIALIZATION =====
+function startGame(){
+  // Hide title, show HUD
+  document.getElementById('title-screen').classList.remove('active');
+  document.getElementById('hud').classList.add('active');
+  document.getElementById('inventory-bar').classList.add('active');
+
+  // Mobile controls
+  const isMobile='ontouchstart' in window;
+  if(isMobile){
+    document.getElementById('joystick-area').classList.add('active');
+    document.getElementById('attack-btn').classList.add('active');
+  }
+
+  // Init quest states
+  Object.keys(GODDESSES).forEach(k=>{state.quests[k]='available';});
+
+  updateHUD();
+  updateInventoryUI();
+  updateQuestLog();
+  updateCodexUI();
+
+  // Intro dialogue
+  setTimeout(()=>{
+    queueDialogue([
+      {portrait:'🏛️',speaker:'Voice of Olympus',text:'Welcome to the ancient city, brave Alma! The Olympian Goddesses need your help. Explore the city, visit their temples, and accept their quests.'},
+      {portrait:'⚔️',speaker:'Voice of Olympus',text:'Use WASD or the joystick to move. Press SPACE or tap the ⚔️ button to attack monsters. Press E when near a Goddess to speak with her. Good luck, hero!'}
+    ]);
+  },500);
+}
+
+// Boot
+async function init(){
+  initThree();
+  buildWorld();
+  createPlayer();
+  gameLoop();
+
+  // Hide loading
+  document.getElementById('loading').style.display='none';
+}
+
+document.getElementById('btn-start').addEventListener('click',()=>{
+  startGame();
+});
+
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  // Reset state
+  state.health=5;state.weapon='torch';state.inventory=[];
+  state.quests={};state.codex=[];state.activeQuest=null;
+  state.completedCount=0;state.attackCooldown=0;
+  state.dialogueQueue=[];state.inDialogue=false;state.paused=false;
+  playerPos.set(0,0,2);
+  document.getElementById('victory-screen').classList.remove('active');
+  // Rebuild world
+  while(scene.children.length>0)scene.remove(scene.children[0]);
+  npcs.length=0;pickups.length=0;particles.length=0;torchLights.length=0;
+  buildWorld();
+  createPlayer();
+  startGame();
+});
+
+init();
+
+</script>
+</body>
+</html>
