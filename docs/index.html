@@ -234,6 +234,44 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1a1020;touch-action
   .hud-quest{max-width:180px;font-size:0.65rem}
   .inv-slot{width:40px;height:40px;font-size:1.2rem}
 }
+
+/* World Map */
+#map-overlay{
+  position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);
+}
+#map-overlay.active{display:flex}
+#map-canvas-wrap{
+  position:relative;width:min(80vw,600px);height:min(80vh,600px);
+  border:4px solid #8b6914;border-radius:12px;
+  box-shadow:0 10px 40px rgba(0,0,0,0.6),inset 0 0 30px rgba(139,105,20,0.2);
+  overflow:hidden;
+}
+#map-canvas{width:100%;height:100%;display:block;border-radius:8px}
+#map-title{
+  position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  font-family:'Cinzel Decorative',serif;font-size:1rem;color:#5c3d0e;
+  text-shadow:0 1px 2px rgba(255,255,255,0.3);pointer-events:none;z-index:2;
+}
+#map-close{
+  position:absolute;top:8px;right:12px;background:none;border:none;
+  color:#5c3d0e;font-size:1.5rem;cursor:pointer;z-index:2;
+}
+#map-legend{
+  position:absolute;bottom:8px;left:8px;
+  background:rgba(228,213,163,0.9);border:1px solid #8b6914;border-radius:6px;
+  padding:6px 10px;font-size:0.55rem;color:#5c3d0e;line-height:1.8;pointer-events:none;
+}
+
+/* Ship board prompt */
+#ship-prompt{
+  position:fixed;bottom:140px;left:50%;transform:translateX(-50%);z-index:25;
+  display:none;padding:8px 20px;
+  background:rgba(30,20,10,0.9);border:1px solid rgba(218,165,32,0.5);
+  border-radius:10px;color:#daa520;font-family:'Cinzel',serif;font-size:0.8rem;
+  backdrop-filter:blur(6px);text-align:center;pointer-events:none;
+}
+#ship-prompt.active{display:block}
 </style>
 </head>
 <body>
@@ -258,8 +296,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1a1020;touch-action
     <div id="hud-quest-text">Explore the city and speak to the Goddesses</div>
   </div>
   <div class="hud-right">
+    <div class="hud-btn" id="btn-map" title="Map (M)">🗺️</div>
     <div class="hud-btn" id="btn-quest" title="Quest Log (Q)">📜</div>
-    <div class="hud-btn" id="btn-codex" title="Codex (M)">📖</div>
+    <div class="hud-btn" id="btn-codex" title="Codex (C)">📖</div>
   </div>
 </div>
 
@@ -298,6 +337,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1a1020;touch-action
 <div id="joystick-area"><div class="joystick-base" id="joystick-base"><div class="joystick-knob" id="joystick-knob"></div></div></div>
 <div id="attack-btn">⚔️</div>
 <div id="interact-btn">💬</div>
+
+<div id="map-overlay">
+  <div id="map-canvas-wrap">
+    <div id="map-title">🏛️ Ancient Map of Olympus</div>
+    <button id="map-close">✕</button>
+    <canvas id="map-canvas"></canvas>
+    <div id="map-legend"></div>
+  </div>
+</div>
+
+<div id="ship-prompt">⚓ Press E to board the Trireme</div>
 
 <div class="screen" id="victory-screen">
   <div class="victory-content">
@@ -347,7 +397,8 @@ const GODDESSES = {
       title:'The Oracle of Delphi',
       text:'In ancient Greece, the Oracle of Delphi was the most important shrine. A priestess called the Pythia would enter a trance and speak prophecies from the god Apollo. Kings and heroes would travel from across the world to hear her wisdom. The Oracle\'s motto was "Know Thyself" — reminding people that true wisdom begins with understanding yourself.'
     },
-    completionText:"You have proven yourself wise beyond your years, Alma! The Prophecy Book is safe once more. Take this Bracelet of Wisdom — may it guide your path always."
+    completionText:"You have proven yourself wise beyond your years, Alma! The Prophecy Book is safe once more. Take this Bracelet of Wisdom — may it guide your path always.",
+    directions:"Sail east from the city on the trireme — the cave lies beyond the olive groves where the sun rises."
   },
   artemis: {
     name:'Artemis', title:'Goddess of the Hunt',
@@ -368,7 +419,8 @@ const GODDESSES = {
       title:'Artemis and the Sacred Deer',
       text:'Artemis was the twin sister of Apollo and the goddess of the hunt, wilderness, and the moon. She roamed the forests with her band of huntresses and protected all wild animals. Her most sacred animal was the golden-horned deer called the Ceryneian Hind, which was so fast it could outrun an arrow. The hero Heracles once had to capture it as one of his Twelve Labors — but he did so without harming it, honoring Artemis.'
     },
-    completionText:"The golden deer is free! You have the heart of a true protector, Alma. Accept this Silver Bow — the moon shall light your way in darkness."
+    completionText:"The golden deer is free! You have the heart of a true protector, Alma. Accept this Silver Bow — the moon shall light your way in darkness.",
+    directions:"Fly north over the cypress forests — the ruins hide in the shadow of the great mountain."
   },
   aphrodite: {
     name:'Aphrodite', title:'Goddess of Love & Beauty',
@@ -389,7 +441,8 @@ const GODDESSES = {
       title:'The Birth of Aphrodite',
       text:'Aphrodite was born from the sea foam near the island of Cyprus. As she stepped onto the shore, flowers bloomed beneath her feet and the whole world became more beautiful. She was given a magical golden belt called the Cestus that made everyone fall in love. Even the other gods couldn\'t resist her charm! Aphrodite taught the Greeks that love — for family, friends, and the world — is the most powerful force of all.'
     },
-    completionText:"My mirror! It is more radiant than ever, touched by your pure heart. Take this Golden Wand, Alma — let it remind you that true beauty comes from within."
+    completionText:"My mirror! It is more radiant than ever, touched by your pure heart. Take this Golden Wand, Alma — let it remind you that true beauty comes from within.",
+    directions:"Journey westward across the meadows — my mirror gleams in the gardens where roses bloom eternal."
   },
   demeter: {
     name:'Demeter', title:'Goddess of the Harvest',
@@ -410,7 +463,8 @@ const GODDESSES = {
       title:'Demeter and Persephone',
       text:'Demeter\'s daughter Persephone was taken to the Underworld by Hades. Demeter was so heartbroken that she refused to let anything grow, and the world fell into endless winter. Zeus finally made a deal: Persephone would spend half the year above ground with her mother, and half below. When Persephone returns each spring, Demeter rejoices and flowers bloom. When she leaves in autumn, Demeter weeps and the leaves fall. This is why we have seasons!'
     },
-    completionText:"Persephone's necklace! Oh, how it warms my heart to hold it again. You have brought spring back into my soul. Take this Cornucopia — may you never know hunger."
+    completionText:"Persephone's necklace! Oh, how it warms my heart to hold it again. You have brought spring back into my soul. Take this Cornucopia — may you never know hunger.",
+    directions:"Venture south past the grain fields — the harpies nest where the golden wheat grows tallest."
   },
   hera: {
     name:'Hera', title:'Queen of the Gods',
@@ -431,7 +485,8 @@ const GODDESSES = {
       title:'Perseus and Medusa',
       text:'Perseus was a Greek hero who was sent on an impossible quest: to bring back the head of Medusa, a monster so terrifying that anyone who looked at her turned to stone. But Perseus was clever! Athena gave him a mirrored shield, Hermes gave him winged sandals, and Hades gave him a cap of invisibility. Using the shield as a mirror, Perseus approached Medusa backwards, cut off her head, and became one of the greatest heroes of all time. Remember: with cleverness and the right tools, nothing is impossible!'
     },
-    completionText:"The Shield of Perseus! With this, no Gorgon can threaten Olympus again. You have earned the Crown of Olympus itself, brave Alma. Wear it with pride!"
+    completionText:"The Shield of Perseus! With this, no Gorgon can threaten Olympus again. You have earned the Crown of Olympus itself, brave Alma. Wear it with pride!",
+    directions:"Seek the northeast — the labyrinth stands where the ancient walls crumble."
   },
   hestia: {
     name:'Hestia', title:'Goddess of the Hearth',
@@ -452,7 +507,8 @@ const GODDESSES = {
       title:'Hestia and the Sacred Hearth',
       text:'Hestia was the kindest and most peaceful of all the Olympian gods. She gave up her throne on Mount Olympus so that Dionysus could have a seat, choosing instead to tend the Sacred Hearth — the fire at the center of Olympus. Every Greek home had a hearth dedicated to Hestia, and the fire was never allowed to go out. When Greeks founded a new city, they would carry fire from their old hearth to light the new one, symbolizing that the spirit of home travels with you wherever you go.'
     },
-    completionText:"The Sacred Flame burns again! Olympus is warm once more, and it is all thanks to you. Take this Eternal Torch — may its light remind you that home is wherever love is."
+    completionText:"The Sacred Flame burns again! Olympus is warm once more, and it is all thanks to you. Take this Eternal Torch — may its light remind you that home is wherever love is.",
+    directions:"Fly southwest toward the volcanic glow — the Chimera guards the flame in the caverns below."
   }
 };
 
@@ -508,6 +564,26 @@ let attackTimer = 0;
 
 const npcs = [];       // {mesh, key, type:'goddess'|'monster', data, hp, alive}
 const pickups = [];    // {mesh, key, goddessKey, type:'quest'|'weapon'|'health'}
+
+// Ship state
+let shipMesh = null;
+let shipDockPos = new THREE.Vector3(0, 0.5, 42);
+let inShipMode = false;
+let shipPos = new THREE.Vector3(0, 0.5, 42);
+let shipAlt = 0.5;
+let shipYaw = 0;
+let shipPitch = 0;
+let shipRoll = 0;
+let shipSpeed = 0;
+const SHIP_MAX_SPEED = PLAYER_SPEED * 4;
+const SHIP_ACCEL = 0.004;
+const SHIP_TURN_SPEED = 0.03;
+const SHIP_VERT_SPEED = 0.08;
+let nearShip = false;
+
+// Map state
+let mapOpen = false;
+let visitedLocations = new Set(['agora']);
 const particles = [];  // {mesh, vel, life, poolIdx}
 const torchLights = [];
 
@@ -820,6 +896,298 @@ function createGate(height=5){
 }
 
 
+// ===== TRIREME SHIP =====
+function createTrireme(){
+  const g = new THREE.Group();
+
+  // Hull — long wooden ship body
+  const hull = box(9, 0.8, 2.2, 0x8B5E3C);
+  hull.position.y = 0.4; g.add(hull);
+
+  // Keel
+  const keel = box(8.5, 0.15, 1.8, 0x6D4427);
+  keel.position.y = 0.0; g.add(keel);
+
+  // Bow (front) — raised curved section
+  const bowBase = box(1.5, 1.2, 1.6, 0x8B5E3C);
+  bowBase.position.set(4.5, 0.7, 0); bowBase.rotation.z = -0.15; g.add(bowBase);
+
+  // Bow curve ornament
+  const bowCurve = cyl(0.12, 0.08, 2.0, 6, 0x8B5E3C);
+  bowCurve.position.set(5.2, 1.5, 0); bowCurve.rotation.z = -0.4; g.add(bowCurve);
+
+  // Ram at front (bronze)
+  const ram = cone(0.2, 1.2, 6, 0xCD7F32, {metal: 0.6});
+  ram.position.set(5.5, 0.2, 0); ram.rotation.z = PI / 2; g.add(ram);
+
+  // Eyes on bow
+  const eyeL = sphere(0.12, 0xffffff); eyeL.position.set(4.8, 0.9, 1.05); g.add(eyeL);
+  const pupilL = sphere(0.06, 0x1a1a2e); pupilL.position.set(4.85, 0.9, 1.1); g.add(pupilL);
+  const eyeR = sphere(0.12, 0xffffff); eyeR.position.set(4.8, 0.9, -1.05); g.add(eyeR);
+  const pupilR = sphere(0.06, 0x1a1a2e); pupilR.position.set(4.85, 0.9, -1.1); g.add(pupilR);
+
+  // Stern (back) — raised section
+  const stern = box(1.5, 1.5, 1.6, 0x8B5E3C);
+  stern.position.set(-4.2, 0.9, 0); stern.rotation.z = 0.1; g.add(stern);
+
+  // Stern ornament (aphlaston)
+  const sternCurve = cyl(0.1, 0.06, 2.5, 6, 0xDAA520, {metal: 0.4});
+  sternCurve.position.set(-4.8, 2.0, 0); sternCurve.rotation.z = 0.5; g.add(sternCurve);
+  const sternOrn = sphere(0.15, 0xDAA520, {metal: 0.5, emissive: 0xDAA520, emissiveIntensity: 0.2});
+  sternOrn.position.set(-5.1, 3.0, 0); g.add(sternOrn);
+
+  // Deck
+  const deck = box(7.5, 0.08, 1.8, 0xA0724A);
+  deck.position.y = 0.82; g.add(deck);
+
+  // Railings
+  const railL = box(7.5, 0.3, 0.06, 0x8B5E3C); railL.position.set(0, 1.0, 1.0); g.add(railL);
+  const railR = box(7.5, 0.3, 0.06, 0x8B5E3C); railR.position.set(0, 1.0, -1.0); g.add(railR);
+
+  // Oars (left side)
+  for(let i = 0; i < 8; i++){
+    const oar = cyl(0.03, 0.03, 1.8, 4, 0x6D4427);
+    oar.position.set(-3 + i * 0.9, 0.5, 1.3);
+    oar.rotation.x = PI / 2; oar.rotation.z = 0.3;
+    oar.name = 'oar_l_' + i; g.add(oar);
+  }
+  // Oars (right side)
+  for(let i = 0; i < 8; i++){
+    const oar = cyl(0.03, 0.03, 1.8, 4, 0x6D4427);
+    oar.position.set(-3 + i * 0.9, 0.5, -1.3);
+    oar.rotation.x = PI / 2; oar.rotation.z = -0.3;
+    oar.name = 'oar_r_' + i; g.add(oar);
+  }
+
+  // Mast
+  const mast = cyl(0.08, 0.1, 5, 6, 0x6D4427);
+  mast.position.set(0.5, 3.3, 0); g.add(mast);
+
+  // Yard (horizontal beam)
+  const yard = cyl(0.05, 0.05, 3.5, 5, 0x6D4427);
+  yard.position.set(0.5, 4.5, 0); yard.rotation.x = PI / 2; g.add(yard);
+
+  // Sail (square, cream)
+  const sailGeo = new THREE.PlaneGeometry(3.0, 2.8);
+  const sailMat = new THREE.MeshStandardMaterial({
+    color: 0xFFF8DC, roughness: 0.9, side: THREE.DoubleSide,
+    transparent: true, opacity: 0.95
+  });
+  const sail = new THREE.Mesh(sailGeo, sailMat);
+  sail.position.set(0.5, 3.5, 0); sail.name = 'sail'; g.add(sail);
+
+  // Steering oar at stern
+  const steerOar = cyl(0.04, 0.04, 2.5, 4, 0x6D4427);
+  steerOar.position.set(-4.5, 0.5, -1.3);
+  steerOar.rotation.x = 0.3; steerOar.rotation.z = 0.2; g.add(steerOar);
+
+  // Golden flying aura (own material, not cached)
+  const auraGeo = new THREE.SphereGeometry(0.5, 8, 6);
+  const auraMat = new THREE.MeshStandardMaterial({
+    color: 0xDAA520, emissive: 0xDAA520, emissiveIntensity: 0.4,
+    transparent: true, opacity: 0.3, roughness: 0.8, metalness: 0.1
+  });
+  const aura = new THREE.Mesh(auraGeo, auraMat);
+  aura.position.y = -0.2; aura.scale.set(8, 0.5, 2);
+  aura.name = 'aura'; g.add(aura);
+
+  g.traverse(c => { if(c.isMesh){ c.castShadow = true; c.receiveShadow = true; }});
+  return g;
+}
+
+function makeTextSprite(text){
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#daa520';
+  ctx.font = 'bold 28px Cinzel, serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 32);
+  const tex = new THREE.CanvasTexture(canvas);
+  return new THREE.Sprite(new THREE.SpriteMaterial({map: tex, transparent: true}));
+}
+
+function buildHarbor(){
+  // Water area south of city
+  const waterGeo = new THREE.PlaneGeometry(30, 20);
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x1a6eb0, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.8
+  });
+  const water = new THREE.Mesh(waterGeo, waterMat);
+  water.rotation.x = -PI / 2; water.position.set(0, -0.05, 52);
+  scene.add(water);
+
+  // Wooden dock/pier
+  const dockBase = box(3, 0.2, 12, 0x8B5E3C);
+  dockBase.position.set(0, 0.3, 42); dockBase.receiveShadow = true;
+  scene.add(dockBase);
+
+  // Dock planks
+  for(let i = 0; i < 6; i++){
+    const plank = box(2.8, 0.05, 0.15, 0xA0724A);
+    plank.position.set(0, 0.42, 37 + i * 2); scene.add(plank);
+  }
+
+  // Dock posts
+  for(let z = 37; z <= 47; z += 5){
+    for(const x of [-1.3, 1.3]){
+      const post = cyl(0.1, 0.1, 1.5, 6, 0x6D4427);
+      post.position.set(x, 0.5, z); scene.add(post);
+    }
+  }
+
+  // Bollard
+  const bollard = cyl(0.15, 0.2, 0.5, 8, 0x6D4427);
+  bollard.position.set(1.3, 0.6, 42); scene.add(bollard);
+  const bollardTop = cyl(0.2, 0.15, 0.1, 8, 0x6D4427);
+  bollardTop.position.set(1.3, 0.85, 42); scene.add(bollardTop);
+
+  // Rope coil
+  const rope = new THREE.Mesh(
+    new THREE.TorusGeometry(0.2, 0.03, 6, 12), getMat(0xc9a96e, {rough: 0.9})
+  );
+  rope.rotation.x = -PI / 2; rope.position.set(1.3, 0.45, 42); scene.add(rope);
+
+  // Create and place the trireme
+  shipMesh = createTrireme();
+  shipMesh.position.copy(shipDockPos); shipMesh.position.y = 0.5;
+  shipPos.copy(shipMesh.position);
+  scene.add(shipMesh);
+
+  // Harbor sign
+  const signPost = cyl(0.05, 0.05, 1.5, 5, 0x6D4427);
+  signPost.position.set(-1.8, 0.75, 38); scene.add(signPost);
+  const signBoard = box(1.8, 0.6, 0.05, 0x8B5E3C);
+  signBoard.position.set(-1.8, 1.6, 38); scene.add(signBoard);
+  const signTex = makeTextSprite('⚓ Harbor');
+  signTex.position.set(-1.8, 1.6, 38.05); signTex.scale.set(1.5, 0.5, 1);
+  scene.add(signTex);
+}
+
+// ===== SHIP CONTROLS =====
+function boardShip(){
+  inShipMode = true;
+  shipPos.copy(shipMesh.position);
+  shipAlt = shipPos.y;
+  shipYaw = shipMesh.rotation.y;
+  shipSpeed = 0;
+  playerGroup.visible = false;
+  document.getElementById('ship-prompt').classList.remove('active');
+  showFlash('⚓ Boarded the Trireme! WASD to sail, Space↑ Shift↓, E to land', '#daa520');
+  visitedLocations.add('harbor');
+}
+
+function disembarkShip(){
+  inShipMode = false;
+  playerPos.set(shipPos.x + 2, 0, shipPos.z);
+  playerGroup.position.copy(playerPos);
+  playerGroup.visible = true;
+  shipSpeed = 0;
+  shipMesh.rotation.x = 0; shipMesh.rotation.z = 0;
+  showFlash('Disembarked from the Trireme', '#daa520');
+}
+
+function updateShip(dt){
+  if(!inShipMode || state.paused || state.inDialogue) return;
+
+  let mx = 0, mz = 0, vert = 0;
+  mx = moveInput.x; mz = moveInput.z;
+  if(keys['w'] || keys['arrowup']) mz = -1;
+  if(keys['s'] || keys['arrowdown']) mz = 1;
+  if(keys['a'] || keys['arrowleft']) mx = -1;
+  if(keys['d'] || keys['arrowright']) mx = 1;
+  if(keys[' ']) vert = 1;
+  if(keys['shift']) vert = -1;
+
+  // Turn
+  shipYaw -= mx * SHIP_TURN_SPEED;
+
+  // Accelerate/decelerate
+  if(mz < 0) shipSpeed = Math.min(SHIP_MAX_SPEED, shipSpeed + SHIP_ACCEL);
+  else if(mz > 0) shipSpeed = Math.max(-SHIP_MAX_SPEED * 0.3, shipSpeed - SHIP_ACCEL * 1.5);
+  else shipSpeed *= 0.98;
+
+  // Move in ship's facing direction
+  shipPos.x += Math.sin(shipYaw) * shipSpeed;
+  shipPos.z += Math.cos(shipYaw) * shipSpeed;
+
+  // Vertical (flying!)
+  shipAlt += vert * SHIP_VERT_SPEED;
+  shipAlt = Math.max(0.5, Math.min(30, shipAlt));
+  shipPos.y = shipAlt;
+
+  // World bounds
+  shipPos.x = Math.max(-80, Math.min(80, shipPos.x));
+  shipPos.z = Math.max(-80, Math.min(80, shipPos.z));
+
+  // Update mesh
+  shipMesh.position.lerp(shipPos, 0.15);
+  shipMesh.rotation.y += (shipYaw - shipMesh.rotation.y) * 0.1;
+
+  // Tilt effects
+  const targetRoll = -mx * 0.15;
+  const targetPitch = vert * 0.08 + (mz < 0 ? -0.05 : mz > 0 ? 0.03 : 0);
+  shipRoll += (targetRoll - shipRoll) * 0.05;
+  shipPitch += (targetPitch - shipPitch) * 0.05;
+  shipMesh.rotation.z = shipRoll;
+  shipMesh.rotation.x = shipPitch;
+
+  // Sail billowing
+  const sail = shipMesh.getObjectByName('sail');
+  if(sail){
+    const billowAmt = 0.1 + Math.abs(shipSpeed) * 3;
+    sail.rotation.y = Math.sin(clock.elapsedTime * 2) * 0.05 * billowAmt;
+  }
+
+  // Oar animation
+  if(Math.abs(shipSpeed) > 0.01){
+    const t = clock.elapsedTime;
+    for(let i = 0; i < 8; i++){
+      const oarL = shipMesh.getObjectByName('oar_l_' + i);
+      const oarR = shipMesh.getObjectByName('oar_r_' + i);
+      const phase = i * 0.4;
+      if(oarL) oarL.rotation.z = 0.3 + Math.sin(t * 4 + phase) * 0.3;
+      if(oarR) oarR.rotation.z = -0.3 - Math.sin(t * 4 + phase) * 0.3;
+    }
+  }
+
+  // Bob when idle and near water level
+  if(Math.abs(shipSpeed) < 0.005 && shipAlt < 1){
+    shipMesh.position.y = 0.5 + Math.sin(clock.elapsedTime * 1.5) * 0.05;
+  }
+
+  // Golden trail particles
+  if(Math.abs(shipSpeed) > 0.02 && Math.random() < 0.4){
+    const pp = getPoolParticle(0xDAA520, 0.8);
+    if(pp){
+      pp.mesh.position.set(
+        shipPos.x - Math.sin(shipYaw) * 5 + (Math.random() - 0.5),
+        shipPos.y - 0.3,
+        shipPos.z - Math.cos(shipYaw) * 5 + (Math.random() - 0.5)
+      );
+      particles.push({
+        poolIdx: pp.poolIdx, mesh: pp.mesh,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 0.02, -0.01, (Math.random() - 0.5) * 0.02),
+        life: 40, maxLife: 40
+      });
+    }
+  }
+
+  // Aura glow based on altitude
+  const aura = shipMesh.getObjectByName('aura');
+  if(aura){
+    const glow = Math.min(1, shipAlt / 5);
+    aura.material.opacity = 0.2 + glow * 0.4;
+    aura.material.emissiveIntensity = 0.2 + glow * 0.8;
+  }
+
+  // Track visited locations for map
+  Object.entries(GODDESSES).forEach(([key, g]) => {
+    if(Math.hypot(shipPos.x - g.position.x, shipPos.z - g.position.z) < 10) visitedLocations.add(key);
+  });
+}
+
+
 // ===== BUILD WORLD =====
 function buildWorld(){
   // Ground
@@ -994,6 +1362,10 @@ function buildWorld(){
     scene.add(apple);
     pickups.push({mesh:apple,key:'health_'+i,type:'health',collected:false});
   }
+
+  // Harbor and Ship
+  buildHarbor();
+  createPath(0, 0, 0, 42);
 
   // Distant mountains
   for(let i=0;i<8;i++){
@@ -1475,10 +1847,10 @@ function checkInteractions(){
     // (auto-trigger caused infinite dialogue loops when standing near a goddess)
   });
 
-  // Show/hide mobile interact button when near a goddess
+  // Show/hide mobile interact button when near a goddess or ship
   const interBtn=document.getElementById('interact-btn');
   if(interBtn){
-    if(nearGoddess&&!state.inDialogue)interBtn.classList.add('active');
+    if((nearGoddess||nearShip||inShipMode)&&!state.inDialogue)interBtn.classList.add('active');
     else interBtn.classList.remove('active');
   }
 
@@ -1490,6 +1862,21 @@ function checkInteractions(){
       collectPickup(p);
     }
   });
+
+  // Ship proximity
+  if(!inShipMode && shipMesh){
+    const shipDist = playerPos.distanceTo(shipMesh.position);
+    nearShip = shipDist < 4;
+    const prompt = document.getElementById('ship-prompt');
+    if(prompt){
+      if(nearShip && !state.inDialogue) prompt.classList.add('active');
+      else prompt.classList.remove('active');
+    }
+  } else {
+    nearShip = false;
+    const prompt = document.getElementById('ship-prompt');
+    if(prompt) prompt.classList.remove('active');
+  }
 }
 
 function interactGoddess(npc){
@@ -1503,7 +1890,8 @@ function interactGoddess(npc){
     // First meeting: greeting + quest offer
     queueDialogue([
       {portrait:g.emoji,speaker:g.name+', '+g.title,text:g.greeting},
-      {portrait:g.emoji,speaker:g.name,text:g.quest.description,
+      {portrait:g.emoji,speaker:g.name,text:g.quest.description},
+      {portrait:g.emoji,speaker:g.name,text:g.directions||'Go forth and find it, brave Alma!',
         onDone:()=>{
           state.quests[key]='active';
           state.activeQuest=key;
@@ -1682,31 +2070,228 @@ function showVictory(){
   state.paused=true;
 }
 
+// ===== WORLD MAP =====
+function toggleMap(){
+  mapOpen = !mapOpen;
+  const overlay = document.getElementById('map-overlay');
+  if(mapOpen){
+    // Close other panels
+    document.querySelectorAll('#quest-panel,#codex-panel').forEach(p=>p.classList.remove('active'));
+    overlay.classList.add('active');
+    state.paused = true;
+    drawMap();
+  } else {
+    overlay.classList.remove('active');
+    state.paused = false;
+  }
+}
+
+function drawMap(){
+  const canvas = document.getElementById('map-canvas');
+  const wrap = document.getElementById('map-canvas-wrap');
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  canvas.width = w * 2; canvas.height = h * 2;
+  canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+
+  const worldMin = -58, worldMax = 58, worldRange = worldMax - worldMin;
+  const pad = 30;
+  const mapW = w - pad * 2, mapH = h - pad * 2;
+  function toX(wx){ return pad + (wx - worldMin) / worldRange * mapW; }
+  function toY(wz){ return pad + (wz - worldMin) / worldRange * mapH; }
+
+  // Parchment background
+  const grad = ctx.createRadialGradient(w/2, h/2, 0, w/2, h/2, w*0.7);
+  grad.addColorStop(0, '#e8d5a3');
+  grad.addColorStop(0.7, '#d4bc82');
+  grad.addColorStop(1, '#c4a668');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Parchment texture noise
+  ctx.globalAlpha = 0.05;
+  for(let i = 0; i < 200; i++){
+    ctx.fillStyle = Math.random() > 0.5 ? '#8b6914' : '#a08050';
+    ctx.fillRect(Math.random() * w, Math.random() * h, Math.random() * 3, Math.random() * 3);
+  }
+  ctx.globalAlpha = 1.0;
+
+  // Compass rose (top right)
+  const cx = w - 45, cy = 50;
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.strokeStyle = '#8b6914'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, 20); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.stroke();
+  ctx.fillStyle = '#5c3d0e'; ctx.font = 'bold 10px Cinzel, serif'; ctx.textAlign = 'center';
+  ctx.fillText('N', 0, -24); ctx.fillText('S', 0, 30);
+  ctx.fillText('W', -26, 4); ctx.fillText('E', 26, 4);
+  ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(-4, -14); ctx.lineTo(4, -14);
+  ctx.fillStyle = '#c62828'; ctx.fill();
+  ctx.restore();
+
+  // City walls
+  ctx.strokeStyle = '#8b6914'; ctx.lineWidth = 2; ctx.setLineDash([]);
+  ctx.strokeRect(toX(-48), toY(-48), toX(48) - toX(-48), toY(48) - toY(-48));
+
+  // Gates
+  ctx.strokeStyle = '#DAA520'; ctx.lineWidth = 3;
+  const gs = 6;
+  ctx.beginPath(); ctx.moveTo(toX(-gs), toY(-48)); ctx.lineTo(toX(gs), toY(-48)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(toX(-gs), toY(48)); ctx.lineTo(toX(gs), toY(48)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(toX(-48), toY(-gs)); ctx.lineTo(toX(-48), toY(gs)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(toX(48), toY(-gs)); ctx.lineTo(toX(48), toY(gs)); ctx.stroke();
+
+  // Paths (dotted lines from center to temples)
+  ctx.strokeStyle = '#a08050'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+  Object.values(GODDESSES).forEach(g => {
+    ctx.beginPath(); ctx.moveTo(toX(0), toY(0));
+    ctx.lineTo(toX(g.position.x), toY(g.position.z)); ctx.stroke();
+  });
+  // Path to harbor
+  ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(0), toY(42)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Water area (harbor)
+  ctx.fillStyle = 'rgba(26, 110, 176, 0.2)';
+  ctx.beginPath();
+  ctx.ellipse(toX(0), toY(52), (toX(15)-toX(0)), (toY(58)-toY(48))/2, 0, 0, TAU);
+  ctx.fill();
+
+  // Agora (center)
+  ctx.fillStyle = 'rgba(212, 197, 169, 0.6)';
+  ctx.beginPath(); ctx.arc(toX(0), toY(0), 12, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#8b6914'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#5c3d0e'; ctx.font = '9px Cinzel, serif'; ctx.textAlign = 'center';
+  ctx.fillText('Agora', toX(0), toY(0) + 3);
+
+  // Mountains
+  ctx.fillStyle = 'rgba(141, 123, 106, 0.4)';
+  for(let i = 0; i < 8; i++){
+    const a = i * TAU / 8, r = 72;
+    const px = toX(Math.cos(a)*r), py = toY(Math.sin(a)*r);
+    ctx.beginPath(); ctx.moveTo(px-8, py+5); ctx.lineTo(px, py-8); ctx.lineTo(px+8, py+5);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Temple markers
+  Object.entries(GODDESSES).forEach(([key, g]) => {
+    const px = toX(g.position.x), py = toY(g.position.z);
+
+    // Temple icon
+    ctx.fillStyle = 'rgba(245, 240, 232, 0.8)';
+    ctx.beginPath();
+    ctx.moveTo(px-8, py+4); ctx.lineTo(px-8, py-3);
+    ctx.lineTo(px, py-8); ctx.lineTo(px+8, py-3);
+    ctx.lineTo(px+8, py+4); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#8b6914'; ctx.lineWidth = 1; ctx.stroke();
+
+    // Emoji
+    ctx.font = '13px serif'; ctx.textAlign = 'center';
+    ctx.fillText(g.emoji, px, py + 1);
+
+    // Name
+    ctx.fillStyle = '#5c3d0e'; ctx.font = '8px Cinzel, serif';
+    ctx.fillText(g.name, px, py + 14);
+
+    // Quest status
+    const qs = state.quests[key] || 'available';
+    if(qs === 'completed'){ ctx.font = '9px serif'; ctx.fillText('✅', px + 12, py - 6); }
+    else if(qs === 'active'){ ctx.font = '9px serif'; ctx.fillText('⚔️', px + 12, py - 6); }
+
+    // Quest objective marker
+    if(qs === 'active'){
+      const ox = toX(g.quest.objectivePos.x), oy = toY(g.quest.objectivePos.z);
+      ctx.font = '12px serif'; ctx.fillText('💀', ox, oy + 1);
+      ctx.fillStyle = '#5c3d0e'; ctx.font = '7px Cinzel, serif';
+      ctx.fillText(g.quest.itemName.split(' ').slice(0, 2).join(' '), ox, oy + 12);
+      // Line from temple to objective
+      ctx.strokeStyle = 'rgba(218, 165, 32, 0.5)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ox, oy); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  });
+
+  // Ship dock marker
+  ctx.font = '14px serif'; ctx.textAlign = 'center';
+  ctx.fillText('⚓', toX(0), toY(42) + 1);
+  ctx.fillStyle = '#5c3d0e'; ctx.font = '8px Cinzel, serif';
+  ctx.fillText('Harbor', toX(0), toY(42) + 13);
+
+  // Active quest golden arrow from player to objective
+  if(state.activeQuest && state.quests[state.activeQuest] === 'active'){
+    const g = GODDESSES[state.activeQuest];
+    const ppx = toX(inShipMode ? shipPos.x : playerPos.x);
+    const ppy = toY(inShipMode ? shipPos.z : playerPos.z);
+    const ox = toX(g.quest.objectivePos.x), oy = toY(g.quest.objectivePos.z);
+
+    ctx.strokeStyle = '#DAA520'; ctx.lineWidth = 2; ctx.setLineDash([6, 3]);
+    ctx.beginPath(); ctx.moveTo(ppx, ppy); ctx.lineTo(ox, oy); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Arrowhead
+    const angle = Math.atan2(oy - ppy, ox - ppx);
+    ctx.fillStyle = '#DAA520'; ctx.beginPath(); ctx.moveTo(ox, oy);
+    ctx.lineTo(ox - 8 * Math.cos(angle - 0.4), oy - 8 * Math.sin(angle - 0.4));
+    ctx.lineTo(ox - 8 * Math.cos(angle + 0.4), oy - 8 * Math.sin(angle + 0.4));
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Player position (pulsing golden dot)
+  const pmx = toX(inShipMode ? shipPos.x : playerPos.x);
+  const pmy = toY(inShipMode ? shipPos.z : playerPos.z);
+  const pulse = 1 + Math.sin(Date.now() * 0.005) * 0.3;
+
+  ctx.fillStyle = 'rgba(218, 165, 32, 0.3)';
+  ctx.beginPath(); ctx.arc(pmx, pmy, 8 * pulse, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#DAA520';
+  ctx.beginPath(); ctx.arc(pmx, pmy, 4, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#8b6914'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  if(inShipMode){ ctx.font = '10px serif'; ctx.textAlign = 'center'; ctx.fillText('⛵', pmx, pmy - 8); }
+  else { ctx.fillStyle = '#5c3d0e'; ctx.font = '7px Cinzel, serif'; ctx.textAlign = 'center'; ctx.fillText('Alma', pmx, pmy - 8); }
+
+  // Legend
+  document.getElementById('map-legend').innerHTML = '🟡 You &nbsp; 🏛️ Temple &nbsp; 💀 Monster<br>⚓ Harbor &nbsp; ⚔️ Active &nbsp; ✅ Done';
+}
+
+
 // ===== INPUT =====
 const keys={};
 window.addEventListener('keydown',e=>{
   keys[e.key.toLowerCase()]=true;
+  if(e.key==='Escape'){
+    if(mapOpen){toggleMap();return;}
+  }
   if(e.key===' '||e.key==='Enter'){
     e.preventDefault();
     if(state.inDialogue){advanceDialogue();}
-    else{attackNearbyMonster();}
+    else if(!inShipMode){attackNearbyMonster();}
   }
   if(e.key.toLowerCase()==='q'){togglePanel('quest-panel');}
-  if(e.key.toLowerCase()==='m'){togglePanel('codex-panel');}
+  if(e.key.toLowerCase()==='c'){togglePanel('codex-panel');}
+  if(e.key.toLowerCase()==='m'&&!state.inDialogue){toggleMap();}
   if(e.key.toLowerCase()==='e'&&!state.inDialogue){
-    // Force interact with nearest goddess
-    let closest=null,cd=INTERACT_RANGE+1;
-    npcs.forEach(n=>{
-      if(n.type!=='goddess')return;
-      const d=playerPos.distanceTo(n.mesh.position);
-      if(d<cd){cd=d;closest=n;}
-    });
-    if(closest&&!closest.interacted){interactGoddess(closest);}
+    if(inShipMode){
+      if(shipAlt < 2) disembarkShip();
+    } else if(nearShip){
+      boardShip();
+    } else {
+      let closest=null,cd=INTERACT_RANGE+1;
+      npcs.forEach(n=>{
+        if(n.type!=='goddess')return;
+        const d=playerPos.distanceTo(n.mesh.position);
+        if(d<cd){cd=d;closest=n;}
+      });
+      if(closest&&!closest.interacted){interactGoddess(closest);}
+    }
   }
 });
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 
 function togglePanel(id){
+  if(mapOpen){mapOpen=false;document.getElementById('map-overlay').classList.remove('active');}
   const panel=document.getElementById(id);
   const isOpen=panel.classList.contains('active');
   document.querySelectorAll('#quest-panel,#codex-panel').forEach(p=>p.classList.remove('active'));
@@ -1758,6 +2343,8 @@ document.getElementById('attack-btn').addEventListener('touchstart',e=>{
 document.getElementById('interact-btn').addEventListener('touchstart',e=>{
   e.preventDefault();
   if(state.inDialogue){advanceDialogue();return;}
+  if(inShipMode){ if(shipAlt < 2) disembarkShip(); return; }
+  if(nearShip){boardShip();return;}
   let closest=null,cd=INTERACT_RANGE+1;
   npcs.forEach(n=>{
     if(n.type!=='goddess')return;
@@ -1772,8 +2359,10 @@ document.getElementById('dialogue-box').addEventListener('click',advanceDialogue
 document.getElementById('dialogue-box').addEventListener('touchstart',e=>{e.preventDefault();advanceDialogue();},{passive:false});
 
 // Panel buttons
+document.getElementById('btn-map').addEventListener('click',()=>toggleMap());
 document.getElementById('btn-quest').addEventListener('click',()=>togglePanel('quest-panel'));
 document.getElementById('btn-codex').addEventListener('click',()=>togglePanel('codex-panel'));
+document.getElementById('map-close').addEventListener('click',()=>{mapOpen=false;document.getElementById('map-overlay').classList.remove('active');state.paused=false;});
 document.getElementById('quest-close').addEventListener('click',()=>{document.getElementById('quest-panel').classList.remove('active');state.paused=false;});
 document.getElementById('codex-close').addEventListener('click',()=>{document.getElementById('codex-panel').classList.remove('active');state.paused=false;});
 document.getElementById('popup-close').addEventListener('click',hideItemPopup);
@@ -1795,7 +2384,7 @@ document.addEventListener('click',e=>{
 
 // ===== GAME LOOP =====
 function updatePlayer(dt){
-  if(state.inDialogue||state.paused)return;
+  if(state.inDialogue||state.paused||inShipMode)return;
 
   // Input
   let mx=moveInput.x, mz=moveInput.z;
@@ -1859,15 +2448,27 @@ function updatePlayer(dt){
 }
 
 function updateCamera(){
-  const offset=new THREE.Vector3(
-    Math.sin(cameraAngle)*8,
-    7,
-    Math.cos(cameraAngle)*8
-  );
-  const target=playerPos.clone();
-  const desired=target.clone().add(offset);
-  camera.position.lerp(desired,0.05);
-  camera.lookAt(target.x,target.y+1,target.z);
+  if(inShipMode){
+    const offset=new THREE.Vector3(
+      Math.sin(cameraAngle-shipYaw)*15,
+      10+shipAlt*0.5,
+      Math.cos(cameraAngle-shipYaw)*15
+    );
+    const target=shipPos.clone();
+    const desired=target.clone().add(offset);
+    camera.position.lerp(desired,0.05);
+    camera.lookAt(target.x,target.y+2,target.z);
+  } else {
+    const offset=new THREE.Vector3(
+      Math.sin(cameraAngle)*8,
+      7,
+      Math.cos(cameraAngle)*8
+    );
+    const target=playerPos.clone();
+    const desired=target.clone().add(offset);
+    camera.position.lerp(desired,0.05);
+    camera.lookAt(target.x,target.y+1,target.z);
+  }
 }
 
 function updateWorld(dt){
@@ -1892,6 +2493,12 @@ function updateWorld(dt){
       p.mesh.rotation.y=t*1.5;
     }
   });
+
+  // Ship idle bob when not in ship mode
+  if(!inShipMode && shipMesh){
+    shipMesh.position.y = 0.5 + Math.sin(t * 1.2) * 0.06;
+    shipMesh.rotation.z = Math.sin(t * 0.8) * 0.02;
+  }
 
   // Fountain water particles (using cached position + particle pool)
   if(fountainPos && Math.random()<0.25){
@@ -1918,6 +2525,7 @@ function gameLoop(){
   const dt=Math.min(clock.getDelta(),0.05);
 
   updatePlayer(dt);
+  if(inShipMode) updateShip(dt);
   updateCamera();
   updateWorld(dt);
   checkInteractions();
@@ -1951,7 +2559,7 @@ function startGame(){
   setTimeout(()=>{
     queueDialogue([
       {portrait:'🏛️',speaker:'Voice of Olympus',text:'Welcome to the ancient city, brave Alma! The Olympian Goddesses need your help. Explore the city, visit their temples, and accept their quests.'},
-      {portrait:'⚔️',speaker:'Voice of Olympus',text:'Use WASD or the joystick to move. Press SPACE or tap the ⚔️ button to attack monsters. Press E when near a Goddess to speak with her. Good luck, hero!'}
+      {portrait:'⚔️',speaker:'Voice of Olympus',text:'Use WASD or the joystick to move. Press SPACE or tap ⚔️ to attack. Press E near a Goddess to speak, or near the Trireme at the harbor to fly! Press M to open your map. Good luck, hero!'}
     ]);
   },500);
 }
@@ -1979,6 +2587,9 @@ document.getElementById('btn-restart').addEventListener('click',()=>{
   state.completedCount=0;state.attackCooldown=0;
   state.dialogueQueue=[];state.inDialogue=false;state.paused=false;
   playerPos.set(0,0,2);
+  inShipMode=false;shipSpeed=0;shipAlt=0.5;shipYaw=0;
+  shipPos.set(0,0.5,42);nearShip=false;
+  visitedLocations=new Set(['agora']);mapOpen=false;
   document.getElementById('victory-screen').classList.remove('active');
   // Rebuild world
   while(scene.children.length>0)scene.remove(scene.children[0]);
