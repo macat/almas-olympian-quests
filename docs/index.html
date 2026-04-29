@@ -498,8 +498,55 @@ let attackTimer = 0;
 
 const npcs = [];       // {mesh, key, type:'goddess'|'monster', data, hp, alive}
 const pickups = [];    // {mesh, key, goddessKey, type:'quest'|'weapon'|'health'}
-const particles = [];  // {mesh, vel, life}
+const particles = [];  // {mesh, vel, life, poolIdx}
 const torchLights = [];
+
+// ===== PARTICLE POOL =====
+const PARTICLE_POOL_SIZE = 60;
+const particlePool = [];
+const sharedParticleGeo = new THREE.SphereGeometry(0.05, 4, 3);
+const sharedParticleSmallGeo = new THREE.SphereGeometry(0.03, 4, 3);
+const particleMatCache = {};
+function getParticleMat(color) {
+  if (!particleMatCache[color]) {
+    particleMatCache[color] = new THREE.MeshBasicMaterial({color, transparent: true, opacity: 1});
+  }
+  return particleMatCache[color];
+}
+let particlePoolInited = false;
+function initParticlePool() {
+  for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+    const m = new THREE.Mesh(sharedParticleGeo, new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 1}));
+    m.visible = false;
+    scene.add(m);
+    particlePool.push({mesh: m, active: false});
+  }
+  particlePoolInited = true;
+}
+function getPoolParticle(color, size) {
+  for (let i = 0; i < particlePool.length; i++) {
+    if (!particlePool[i].active) {
+      const pp = particlePool[i];
+      pp.active = true;
+      pp.mesh.material.color.setHex(color);
+      pp.mesh.material.opacity = 1;
+      pp.mesh.visible = true;
+      const s = size || 1;
+      pp.mesh.scale.setScalar(s);
+      return {poolIdx: i, mesh: pp.mesh};
+    }
+  }
+  return null; // pool exhausted
+}
+function releasePoolParticle(poolIdx) {
+  if (poolIdx >= 0 && poolIdx < particlePool.length) {
+    particlePool[poolIdx].active = false;
+    particlePool[poolIdx].mesh.visible = false;
+  }
+}
+
+// Cached fountain position (set during buildWorld)
+let fountainPos = null;
 
 function initThree(){
   scene = new THREE.Scene();
@@ -527,10 +574,10 @@ function initThree(){
   const sun = new THREE.DirectionalLight(0xffeedd, 1.4);
   sun.position.set(40,60,30);
   sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048);
-  sun.shadow.camera.left=-60;sun.shadow.camera.right=60;
-  sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;
-  sun.shadow.camera.far=150;
+  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.camera.left=-50;sun.shadow.camera.right=50;
+  sun.shadow.camera.top=50;sun.shadow.camera.bottom=-50;
+  sun.shadow.camera.far=120;
   sun.shadow.bias=-0.001;
   scene.add(sun);
 
@@ -559,22 +606,22 @@ function getMat(color,opts={}){
 function box(w,h,d,color,opts){
   const g=new THREE.BoxGeometry(w,h,d);
   const m=new THREE.Mesh(g,getMat(color,opts||{}));
-  m.castShadow=true;m.receiveShadow=true;return m;
+  return m;
 }
 function cyl(rt,rb,h,seg,color,opts){
   const g=new THREE.CylinderGeometry(rt,rb,h,seg||8);
   const m=new THREE.Mesh(g,getMat(color,opts||{}));
-  m.castShadow=true;m.receiveShadow=true;return m;
+  return m;
 }
 function sphere(r,color,opts){
   const g=new THREE.SphereGeometry(r,8,6);
   const m=new THREE.Mesh(g,getMat(color,opts||{}));
-  m.castShadow=true;m.receiveShadow=true;return m;
+  return m;
 }
 function cone(r,h,seg,color,opts){
   const g=new THREE.ConeGeometry(r,h,seg||6);
   const m=new THREE.Mesh(g,getMat(color,opts||{}));
-  m.castShadow=true;m.receiveShadow=true;return m;
+  return m;
 }
 
 // ===== BUILDING CREATORS =====
@@ -639,7 +686,6 @@ function createTemple(goddess){
   roofGeo.setAttribute('position',new THREE.BufferAttribute(verts,3));
   roofGeo.computeVertexNormals();
   const roof=new THREE.Mesh(roofGeo,getMat(roofColor,{rough:0.6,metal:0.2}));
-  roof.castShadow=true;
   g.add(roof);
 
   // Goddess statue inside
@@ -665,8 +711,6 @@ function createGoddessStatue(goddess){
   // Arms
   const la=cyl(0.06,0.06,0.6,6,goddess.robeColor);la.position.set(-0.35,1.4,0);la.rotation.z=0.3;g.add(la);
   const ra=cyl(0.06,0.06,0.6,6,goddess.robeColor);ra.position.set(0.35,1.4,0);ra.rotation.z=-0.3;g.add(ra);
-  // Glow
-  const glow=new THREE.PointLight(goddess.color,0.8,5);glow.position.y=1.5;g.add(glow);
   return g;
 }
 
@@ -678,7 +722,7 @@ function createGreekBuilding(w=4,d=3,h=3){
   const roofW=w+0.4,roofD=d+0.4;
   const roofGeo=new THREE.ConeGeometry(Math.max(roofW,roofD)/2*0.8,1.2,4);
   const roof=new THREE.Mesh(roofGeo,getMat(0xc9722a,{rough:0.9}));
-  roof.position.y=h+0.6;roof.rotation.y=PI/4;roof.castShadow=true;
+  roof.position.y=h+0.6;roof.rotation.y=PI/4;
   g.add(roof);
   // Door
   const door=box(0.6,1.2,0.05,0x5d4037);door.position.set(0,0.6,d/2+0.025);g.add(door);
@@ -714,9 +758,9 @@ function createAmphora(){
     new THREE.Vector2(0.3,0.3),new THREE.Vector2(0.25,0.6),new THREE.Vector2(0.15,0.8),
     new THREE.Vector2(0.1,0.85),new THREE.Vector2(0.12,0.9),new THREE.Vector2(0.08,0.95),new THREE.Vector2(0,0.95),
   ];
-  const geo=new THREE.LatheGeometry(pts,8);
+  const geo=new THREE.LatheGeometry(pts,6);
   const m=new THREE.Mesh(geo,getMat(0xc9722a,{rough:0.7}));
-  m.castShadow=true;return m;
+  return m;
 }
 
 function createFountain(){
@@ -736,9 +780,9 @@ function createTorch(){
   const g=new THREE.Group();
   const pole=cyl(0.04,0.05,1.5,6,0x5d4037);pole.position.y=0.75;g.add(pole);
   const cup=cyl(0.1,0.06,0.15,6,0x8d6e63);cup.position.y=1.55;g.add(cup);
-  const light=new THREE.PointLight(0xff6600,0.8,6);light.position.y=1.7;
-  g.add(light);
-  torchLights.push(light);
+  // Emissive flame instead of PointLight
+  const flame=sphere(0.08,0xff6600,{emissive:0xff4400,emissiveIntensity:1.5});
+  flame.position.y=1.7;g.add(flame);
   return g;
 }
 
@@ -769,7 +813,7 @@ function createGate(height=5){
 // ===== BUILD WORLD =====
 function buildWorld(){
   // Ground
-  const groundGeo=new THREE.PlaneGeometry(CITY_SIZE*2,CITY_SIZE*2,60,60);
+  const groundGeo=new THREE.PlaneGeometry(CITY_SIZE*2,CITY_SIZE*2,20,20);
   // Displace vertices for organic feel
   const pos=groundGeo.attributes.position;
   for(let i=0;i<pos.count;i++){
@@ -782,20 +826,21 @@ function buildWorld(){
   scene.add(ground);
 
   // Agora floor (stone)
-  const agoraGeo=new THREE.CircleGeometry(12,24);
+  const agoraGeo=new THREE.CircleGeometry(12,16);
   const agora=new THREE.Mesh(agoraGeo,getMat(0xd4c5a9,{rough:0.7}));
-  agora.rotation.x=-PI/2;agora.position.y=0.02;
+  agora.rotation.x=-PI/2;agora.position.y=0.02;agora.receiveShadow=true;
   scene.add(agora);
 
   // Fountain in center
   const fountain=createFountain();
   fountain.position.set(0,0,0);
   scene.add(fountain);
+  fountainPos = new THREE.Vector3(0, 0, 0);
 
   // Market stalls around agora
   const stallColors=[0xc62828,0x1565c0,0x2e7d32,0xf9a825];
-  for(let i=0;i<8;i++){
-    const angle=i*TAU/8;
+  for(let i=0;i<6;i++){
+    const angle=i*TAU/6;
     const r=8+Math.random()*2;
     const stall=new THREE.Group();
     const base=box(1.5,0.8,1,0x8d6e63);base.position.y=0.4;stall.add(base);
@@ -812,6 +857,7 @@ function buildWorld(){
     const temple=createTemple(g);
     temple.position.set(g.position.x,0,g.position.z);
     temple.rotation.y=Math.atan2(-g.position.x,-g.position.z);
+    temple.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
     scene.add(temple);
 
     // Goddess NPC in front of temple
@@ -853,7 +899,7 @@ function buildWorld(){
   });
 
   // Scatter olive trees
-  for(let i=0;i<60;i++){
+  for(let i=0;i<40;i++){
     const angle=Math.random()*TAU;
     const r=15+Math.random()*35;
     const x=Math.cos(angle)*r,z=Math.sin(angle)*r;
@@ -871,7 +917,7 @@ function buildWorld(){
   }
 
   // Greek buildings around city
-  for(let i=0;i<25;i++){
+  for(let i=0;i<18;i++){
     const angle=Math.random()*TAU;
     const r=12+Math.random()*30;
     const x=Math.cos(angle)*r,z=Math.sin(angle)*r;
@@ -888,7 +934,7 @@ function buildWorld(){
   }
 
   // Amphoras
-  for(let i=0;i<20;i++){
+  for(let i=0;i<10;i++){
     const a=createAmphora();
     const angle=Math.random()*TAU,r=5+Math.random()*35;
     a.position.set(Math.cos(angle)*r,0,Math.sin(angle)*r);
@@ -897,8 +943,8 @@ function buildWorld(){
     scene.add(a);
   }
 
-  // Torches along paths
-  for(let i=0;i<30;i++){
+  // Torches along paths (reduced count for performance)
+  for(let i=0;i<12;i++){
     const t=createTorch();
     const angle=Math.random()*TAU,r=5+Math.random()*30;
     t.position.set(Math.cos(angle)*r,0,Math.sin(angle)*r);
@@ -931,7 +977,7 @@ function buildWorld(){
   pickups.push({mesh:daggerPickup,key:'weapon_dagger',type:'weapon',weaponKey:'dagger',collected:false});
 
   // Health pickups (golden apples)
-  for(let i=0;i<8;i++){
+  for(let i=0;i<5;i++){
     const apple=createPickupItem('🍎',0xffd700);
     const a=Math.random()*TAU,r=10+Math.random()*30;
     apple.position.set(Math.cos(a)*r,0.6,Math.sin(a)*r);
@@ -953,17 +999,33 @@ function createPath(x1,z1,x2,z2){
   const dx=x2-x1,dz=z2-z1;
   const len=Math.sqrt(dx*dx+dz*dz);
   const steps=Math.floor(len/1.5);
+  if(steps<=0)return;
+  // Pre-compute stone positions
+  const stoneData=[];
   for(let i=0;i<steps;i++){
     const t=i/steps;
-    const x=x1+dx*t+(Math.random()-0.5)*0.5;
-    const z=z1+dz*t+(Math.random()-0.5)*0.5;
-    const stone=box(1.2+Math.random()*0.5,0.05,1.2+Math.random()*0.5,
-      0xd4c5a9+Math.floor(Math.random()*0x101010));
-    stone.position.set(x,0.02,z);
-    stone.rotation.y=Math.random()*0.3;
-    stone.receiveShadow=true;
-    scene.add(stone);
+    stoneData.push({
+      x:x1+dx*t+(Math.random()-0.5)*0.5,
+      z:z1+dz*t+(Math.random()-0.5)*0.5,
+      ry:Math.random()*0.3,
+      sx:1.2+Math.random()*0.5,
+      sz:1.2+Math.random()*0.5
+    });
   }
+  const stoneGeo=new THREE.BoxGeometry(1,0.05,1);
+  const stoneMat=getMat(0xd4c5a9,{rough:0.7});
+  const stoneIM=new THREE.InstancedMesh(stoneGeo,stoneMat,stoneData.length);
+  stoneIM.receiveShadow=true;
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3();
+  stoneData.forEach((sd,i)=>{
+    p.set(sd.x,0.02,sd.z);
+    q.setFromEuler(new THREE.Euler(0,sd.ry,0));
+    s.set(sd.sx,1,sd.sz);
+    m4.compose(p,q,s);
+    stoneIM.setMatrixAt(i,m4);
+  });
+  stoneIM.instanceMatrix.needsUpdate=true;
+  scene.add(stoneIM);
 }
 
 function createQuestMarker(color){
@@ -972,7 +1034,6 @@ function createQuestMarker(color){
   beam.position.y=7.5;g.add(beam);
   const orb=sphere(0.3,color,{emissive:color,emissiveIntensity:0.8});
   orb.position.y=0.5;g.add(orb);
-  const light=new THREE.PointLight(color,1,10);light.position.y=1;g.add(light);
   return g;
 }
 
@@ -986,7 +1047,6 @@ function createPickupItem(emoji,color){
     getMat(0xffd700,{emissive:0xffd700,emissiveIntensity:0.3}));
   ring.rotation.x=PI/2;
   g.add(ring);
-  const light=new THREE.PointLight(color,0.5,4);g.add(light);
   g.userData.emoji=emoji;
   return g;
 }
@@ -1028,7 +1088,7 @@ function createPlayer(){
   updateWeaponMesh();
 
   playerGroup.position.copy(playerPos);
-  playerGroup.castShadow=true;
+  playerGroup.traverse(c=>{if(c.isMesh)c.castShadow=true;});
   scene.add(playerGroup);
 }
 
@@ -1038,7 +1098,6 @@ function updateWeaponMesh(){
   if(state.weapon==='torch'){
     const pole=cyl(0.03,0.04,0.5,5,0x5d4037);pole.position.y=0.25;wg.add(pole);
     const flame=sphere(0.06,0xff6600,{emissive:0xff4400,emissiveIntensity:0.8});flame.position.y=0.55;wg.add(flame);
-    const tl=new THREE.PointLight(0xff6600,0.6,4);tl.position.y=0.55;wg.add(tl);
   } else if(state.weapon==='sword'){
     const blade=box(0.04,0.6,0.01,0xcd7f32,{metal:0.6});blade.position.y=0.35;wg.add(blade);
     const guard=box(0.15,0.03,0.03,0xdaa520,{metal:0.5});guard.position.y=0.05;wg.add(guard);
@@ -1067,9 +1126,7 @@ function createGoddessNPC(goddess){
   // Arms
   const la=cyl(0.05,0.05,0.5,6,goddess.robeColor);la.position.set(-0.3,1.0,0);la.rotation.z=0.2;g.add(la);
   const ra=cyl(0.05,0.05,0.5,6,goddess.robeColor);ra.position.set(0.3,1.0,0);ra.rotation.z=-0.2;g.add(ra);
-  // Aura glow
-  const aura=new THREE.PointLight(goddess.color,0.6,5);aura.position.y=1;g.add(aura);
-  // Floating indicator
+  // Floating indicator (emissive glow instead of PointLight)
   const indicator=sphere(0.1,goddess.color,{emissive:goddess.color,emissiveIntensity:0.8});
   indicator.position.y=2.2;indicator.name='indicator';
   g.add(indicator);
@@ -1287,40 +1344,40 @@ function respawnPlayer(){
 
 // ===== PARTICLES =====
 function spawnDamageParticles(pos,color){
-  for(let i=0;i<8;i++){
-    const p=sphere(0.05,color,{emissive:color,emissiveIntensity:0.8});
-    p.position.copy(pos);p.position.y+=0.5+Math.random();
-    scene.add(p);
+  for(let i=0;i<6;i++){
+    const pp=getPoolParticle(color,1);
+    if(!pp)break;
+    pp.mesh.position.copy(pos);pp.mesh.position.y+=0.5+Math.random();
     particles.push({
-      mesh:p,
+      poolIdx:pp.poolIdx, mesh:pp.mesh,
       vel:new THREE.Vector3((Math.random()-0.5)*0.1,Math.random()*0.1,(Math.random()-0.5)*0.1),
-      life:30
+      life:30, maxLife:30
     });
   }
 }
 function spawnDeathParticles(pos){
-  for(let i=0;i<20;i++){
-    const c=[0xffd700,0xff6600,0xff4444][i%3];
-    const p=sphere(0.08,c,{emissive:c,emissiveIntensity:1});
-    p.position.copy(pos);p.position.y+=Math.random()*2;
-    scene.add(p);
+  const colors=[0xffd700,0xff6600,0xff4444];
+  for(let i=0;i<12;i++){
+    const pp=getPoolParticle(colors[i%3],1.6);
+    if(!pp)break;
+    pp.mesh.position.copy(pos);pp.mesh.position.y+=Math.random()*2;
     particles.push({
-      mesh:p,
+      poolIdx:pp.poolIdx, mesh:pp.mesh,
       vel:new THREE.Vector3((Math.random()-0.5)*0.15,Math.random()*0.15+0.05,(Math.random()-0.5)*0.15),
-      life:50
+      life:50, maxLife:50
     });
   }
 }
 function spawnMagicParticles(pos,color){
-  for(let i=0;i<12;i++){
-    const p=sphere(0.04,color,{emissive:color,emissiveIntensity:1});
-    p.position.copy(pos);
-    scene.add(p);
-    const a=i*TAU/12;
+  for(let i=0;i<8;i++){
+    const pp=getPoolParticle(color,0.8);
+    if(!pp)break;
+    pp.mesh.position.copy(pos);
+    const a=i*TAU/8;
     particles.push({
-      mesh:p,
+      poolIdx:pp.poolIdx, mesh:pp.mesh,
       vel:new THREE.Vector3(Math.cos(a)*0.05,0.08,Math.sin(a)*0.05),
-      life:40
+      life:40, maxLife:40
     });
   }
 }
@@ -1331,10 +1388,9 @@ function updateParticles(){
     p.mesh.position.add(p.vel);
     p.vel.y-=0.002;
     p.life--;
-    p.mesh.material.opacity=p.life/30;
-    p.mesh.material.transparent=true;
+    p.mesh.material.opacity=Math.max(0,p.life/p.maxLife);
     if(p.life<=0){
-      scene.remove(p.mesh);
+      releasePoolParticle(p.poolIdx);
       particles.splice(i,1);
     }
   }
@@ -1786,11 +1842,6 @@ function updateCamera(){
 function updateWorld(dt){
   const t=clock.elapsedTime;
 
-  // Torch flicker
-  torchLights.forEach(l=>{
-    l.intensity=0.6+Math.sin(t*10+l.position.x)*0.2+Math.random()*0.1;
-  });
-
   // NPC bobbing
   npcs.forEach(npc=>{
     if(npc.type==='goddess'){
@@ -1811,18 +1862,22 @@ function updateWorld(dt){
     }
   });
 
-  // Fountain water particles
-  scene.traverse(obj=>{
-    if(obj.userData.isFountain&&Math.random()<0.3){
-      const wp=sphere(0.03,0x1565c0,{emissive:0x1565c0,emissiveIntensity:0.3,transparent:true,opacity:0.6});
-      wp.position.copy(obj.position);
-      wp.position.y+=1.8;
-      wp.position.x+=(Math.random()-0.5)*0.3;
-      wp.position.z+=(Math.random()-0.5)*0.3;
-      scene.add(wp);
-      particles.push({mesh:wp,vel:new THREE.Vector3((Math.random()-0.5)*0.02,0.03+Math.random()*0.02,(Math.random()-0.5)*0.02),life:25});
+  // Fountain water particles (using cached position + particle pool)
+  if(fountainPos && Math.random()<0.25){
+    const pp=getPoolParticle(0x1565c0,0.6);
+    if(pp){
+      pp.mesh.position.set(
+        fountainPos.x+(Math.random()-0.5)*0.3,
+        fountainPos.y+1.8,
+        fountainPos.z+(Math.random()-0.5)*0.3
+      );
+      particles.push({
+        poolIdx:pp.poolIdx, mesh:pp.mesh,
+        vel:new THREE.Vector3((Math.random()-0.5)*0.02,0.03+Math.random()*0.02,(Math.random()-0.5)*0.02),
+        life:25, maxLife:25
+      });
     }
-  });
+  }
 
   updateParticles();
 }
@@ -1874,6 +1929,7 @@ function startGame(){
 async function init(){
   initThree();
   buildWorld();
+  initParticlePool();
   createPlayer();
   gameLoop();
 
@@ -1896,7 +1952,9 @@ document.getElementById('btn-restart').addEventListener('click',()=>{
   // Rebuild world
   while(scene.children.length>0)scene.remove(scene.children[0]);
   npcs.length=0;pickups.length=0;particles.length=0;torchLights.length=0;
+  particlePool.length=0;particlePoolInited=false;
   buildWorld();
+  initParticlePool();
   createPlayer();
   startGame();
 });
