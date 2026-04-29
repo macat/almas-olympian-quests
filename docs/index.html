@@ -581,11 +581,11 @@ function cone(r,h,seg,color,opts){
 function createColumn(height=3,radius=0.15){
   const g=new THREE.Group();
   // Base
-  g.add(Object.assign(cyl(radius*1.3,radius*1.3,0.15,12,0xf5f0e8),{position:new THREE.Vector3(0,0.075,0)}));
+  const base=cyl(radius*1.3,radius*1.3,0.15,12,0xf5f0e8);base.position.set(0,0.075,0);g.add(base);
   // Shaft with fluting illusion
-  g.add(Object.assign(cyl(radius,radius*1.05,height,10,0xf0ebe0),{position:new THREE.Vector3(0,height/2+0.15,0)}));
+  const shaft=cyl(radius,radius*1.05,height,10,0xf0ebe0);shaft.position.set(0,height/2+0.15,0);g.add(shaft);
   // Capital
-  g.add(Object.assign(cyl(radius*1.5,radius,0.2,12,0xf5f0e8),{position:new THREE.Vector3(0,height+0.15+0.1,0)}));
+  const cap=cyl(radius*1.5,radius,0.2,12,0xf5f0e8);cap.position.set(0,height+0.15+0.1,0);g.add(cap);
   return g;
 }
 
