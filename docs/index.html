@@ -292,7 +292,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1a1020;touch-action
 <div id="hud">
   <div class="hud-hearts" id="hud-hearts"></div>
   <div class="hud-quest" id="hud-quest">
-    <div class="hud-quest-title">Current Quest</div>
+    <div class="hud-quest-title" id="hud-level-name">Current Quest</div>
     <div id="hud-quest-text">Explore the city and speak to the Goddesses</div>
   </div>
   <div class="hud-right">
@@ -349,14 +349,26 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1a1020;touch-action
 
 <div id="ship-prompt">⚓ Press E to board the Trireme</div>
 
+<div class="screen" id="level-complete-screen">
+  <div class="victory-content">
+    <div class="title-laurel">⭐</div>
+    <div class="victory-title" id="level-complete-title">Level Complete!</div>
+    <p style="color:#c9a96e;margin:10px 0" id="level-complete-text">You have completed all quests in this realm!</p>
+    <div class="victory-items" id="level-complete-items"></div>
+    <p style="color:#c9a96e;font-size:0.8rem;margin:16px 0;max-width:400px" id="level-complete-hint"></p>
+    <button class="title-btn" id="btn-next-level">🌟 Continue to Next Realm</button>
+  </div>
+</div>
+
 <div class="screen" id="victory-screen">
   <div class="victory-content">
     <div class="title-laurel">👑</div>
     <div class="victory-title">Glory to Alma!</div>
-    <p style="color:#c9a96e;margin:10px 0">You have completed all the Olympian Quests!</p>
+    <p style="color:#c9a96e;margin:10px 0">You have completed all four realms of the Olympian Quests!</p>
     <div class="victory-items" id="victory-items"></div>
     <p style="color:#c9a96e;font-size:0.8rem;margin:16px 0;max-width:400px">
-      The Goddesses of Olympus smile upon you. You have proven your courage, wisdom, and heart.
+      The Gods of Olympus smile upon you. Across the Ancient City, the Enchanted Garden,
+      Mount Olympus, and the Golden Shore, you have proven your courage, wisdom, and heart.
       The stories of ancient Greece shall live on through you!
     </p>
     <button class="title-btn" id="btn-restart">🏛️ Play Again</button>
@@ -529,6 +541,228 @@ const MONSTERS = {
     intro:"Three heads, one purpose: DESTRUCTION! *roars and bleats*"}
 };
 
+// ===== LEVEL 2 GODS (Garden) =====
+const GARDEN_GODS = {
+  eros: {
+    name:'Eros', title:'God of Love',
+    emoji:'💘', color:0xff4081, robeColor:0xff80ab, accent:0xffd700,
+    position:{x:20,z:-15},
+    greeting:"Hello, little hero! I am Eros, the god of love. My arrows make people fall in love, but today I need YOUR help!",
+    quest:{
+      name:"The Rose of Eternal Love",
+      description:"A magical rose grows deep in the enchanted hedge maze, but a fearsome Python serpent guards it. Bring me the rose!",
+      objectivePos:{x:40,z:-20},
+      monster:'python',
+      itemEmoji:'🌹',itemName:'Rose of Eternal Love',
+      itemDesc:'A rose that never wilts and glows with a soft pink light. It is said to bloom only where true love exists.',
+    },
+    reward:{emoji:'💝',name:'Heartstring Bow',desc:'A golden bow that shoots arrows of kindness. Those struck by it feel a warm glow of friendship.'},
+    myth:{title:'Eros and Psyche',
+      text:'Eros, the god of love, fell deeply in love with a mortal princess named Psyche. But his mother Aphrodite was jealous of Psyche\'s beauty and set impossible tasks for her. Psyche had to sort a mountain of mixed seeds in one night (ants helped her!), fetch golden wool from dangerous sheep, and even travel to the Underworld. Through courage and cleverness, Psyche completed every task. Zeus was so impressed he made her immortal, and she and Eros were married forever. Love really does conquer all!'},
+    completionText:"The Rose of Eternal Love! Its beauty rivals even my mother Aphrodite. Take this Heartstring Bow, brave one — spread kindness wherever you go!",
+    directions:"Follow the garden path east into the hedge maze — but watch for the Python among the roses!"
+  },
+  hermes: {
+    name:'Hermes', title:'Messenger of the Gods',
+    emoji:'🪽', color:0x26c6da, robeColor:0x4dd0e1, accent:0xffd700,
+    position:{x:-25,z:10},
+    greeting:"Fast as the wind! I am Hermes, messenger of the gods. I fly between Olympus and Earth delivering messages — but I lost something important!",
+    quest:{
+      name:"The Winged Sandals",
+      description:"My winged sandals were stolen by a Nemean Lion hiding in the flower fields to the west! Without them, I cannot fly!",
+      objectivePos:{x:-40,z:15},
+      monster:'nemean_lion',
+      itemEmoji:'👟',itemName:'Winged Sandals of Hermes',
+      itemDesc:'Golden sandals with tiny wings that flutter eagerly. They allow the wearer to run faster than the wind and even fly!',
+    },
+    reward:{emoji:'📬',name:'Caduceus Staff',desc:'A golden staff with two serpents coiled around it and wings at the top. It can open any door and calm any argument.'},
+    myth:{title:'Hermes the Trickster',
+      text:'Hermes was the cleverest of all the gods — and the most mischievous! On the very day he was born, baby Hermes snuck out of his cradle, found Apollo\'s sacred cattle, and stole fifty of them! He even made the cows walk backwards to confuse the tracks. When Apollo finally caught him, Hermes had already invented the lyre (a stringed instrument) from a tortoise shell. Apollo was so amazed by the beautiful music that he traded all fifty cows for the lyre! Hermes became the god of travelers, merchants, and yes — thieves.'},
+    completionText:"My sandals! Oh, how I missed them! You are swift of heart, Alma. Take my Caduceus — it will protect you on all your journeys!",
+    directions:"Head west through the sunflower fields — the Lion lurks where the tallest flowers grow."
+  },
+  aphrodite_g: {
+    name:'Aphrodite', title:'Goddess of Beauty',
+    emoji:'🌹', color:0xe91e63, robeColor:0xf48fb1, accent:0xffd700,
+    position:{x:0,z:30},
+    greeting:"We meet again, dear Alma! In this magical garden, I need a very special flower for a love potion.",
+    quest:{
+      name:"The Golden Orchid",
+      description:"Deep in the garden grotto, a Golden Orchid blooms once every hundred years. But Echidna, the mother of monsters, guards it fiercely!",
+      objectivePos:{x:5,z:45},
+      monster:'echidna',
+      itemEmoji:'🌺',itemName:'Golden Orchid',
+      itemDesc:'A breathtaking orchid made of living gold. Its petals chime like tiny bells when touched and its fragrance brings happy memories.',
+    },
+    reward:{emoji:'🦋',name:'Butterfly Crown',desc:'A delicate crown made of living butterflies that glow in every color of the rainbow. It makes flowers bloom wherever you walk.'},
+    myth:{title:'The Garden of the Hesperides',
+      text:'Far to the west, beyond the sunset, lay the Garden of the Hesperides — the most beautiful garden in all of mythology. Three nymphs tended golden apple trees there, guarded by a hundred-headed dragon named Ladon. The golden apples granted immortality to anyone who ate them! Heracles had to fetch these apples as one of his twelve labors. He convinced the Titan Atlas to pick them by offering to hold up the sky. The garden reminds us that the most precious things are always worth the journey.'},
+    completionText:"The Golden Orchid! Its song is even more beautiful than I remembered. This Butterfly Crown is yours — may beauty follow you always!",
+    directions:"Venture south past the lily pond to the grotto — listen for Echidna\'s hiss among the vines."
+  }
+};
+
+// ===== LEVEL 3 GODS (Mt. Olympus) =====
+const OLYMPUS_GODS = {
+  athena_o: {
+    name:'Athena', title:'Goddess of Wisdom',
+    emoji:'🦉', color:0x607d8b, robeColor:0x78909c, accent:0x90a4ae,
+    position:{x:20,z:-20},
+    greeting:"Alma! We meet again on sacred Olympus itself. The great library needs your help — ancient knowledge is at stake!",
+    quest:{
+      name:"The Scroll of Prometheus",
+      description:"Prometheus\'s scroll of fire-making has been taken by the terrible Hydra in the cloud caves! Retrieve it before the knowledge is lost forever!",
+      objectivePos:{x:42,z:-25},
+      monster:'hydra',
+      itemEmoji:'📜',itemName:'Scroll of Prometheus',
+      itemDesc:'An ancient scroll that glows with inner fire. It contains the secret of how Prometheus stole fire from the gods and gave it to humanity.',
+    },
+    reward:{emoji:'🦉',name:'Owl of Minerva',desc:'A small golden owl that perches on your shoulder and whispers wise advice. It can see in the dark and knows many secrets.'},
+    myth:{title:'Prometheus and the Gift of Fire',
+      text:'Prometheus was a Titan who loved humanity more than the gods did. He saw people shivering in the cold and eating raw food, and his heart broke. So he snuck into Mount Olympus, stole fire from the gods, and gave it to the humans. Zeus was furious! He chained Prometheus to a rock where an eagle ate his liver every day — but being immortal, it grew back each night. For thousands of years Prometheus endured this punishment, until Heracles finally freed him. Prometheus taught us that knowledge is worth any sacrifice.'},
+    completionText:"The Scroll of Prometheus is saved! Knowledge must be preserved, Alma. Take this Owl of Minerva — may wisdom always guide you!",
+    directions:"Climb the marble steps northeast toward the cloud caves — the Hydra lurks in the mist."
+  },
+  hera_o: {
+    name:'Hera', title:'Queen of the Gods',
+    emoji:'👑', color:0x7b1fa2, robeColor:0x9c27b0, accent:0xffd700,
+    position:{x:-25,z:0},
+    greeting:"Welcome to Olympus, Alma! Even on this sacred mountain, trouble brews. My royal library has been raided!",
+    quest:{
+      name:"The Book of Heroes",
+      description:"The Book of Heroes, which records every great deed ever done, was taken by a Griffin to its nest on the western peak!",
+      objectivePos:{x:-40,z:5},
+      monster:'griffin',
+      itemEmoji:'📖',itemName:'Book of Heroes',
+      itemDesc:'A massive golden book with pages that write themselves. Every time someone does something brave, a new page appears with their story.',
+    },
+    reward:{emoji:'🏆',name:'Chalice of Honor',desc:'A golden chalice that fills with sweet nectar when you tell the truth and turns bitter when you lie.'},
+    myth:{title:'Heracles — The Greatest Hero',
+      text:'Heracles (also called Hercules) was the strongest hero who ever lived — the son of Zeus himself! But Hera was jealous and sent him into a mad rage. To make amends, Heracles had to complete twelve impossible tasks: slaying the Nemean Lion, killing the nine-headed Hydra, capturing the golden deer of Artemis, cleaning the Augean stables in one day, and more. Each task seemed impossible, but Heracles used both strength AND cleverness. After completing all twelve labors, he earned a place among the gods on Mount Olympus!'},
+    completionText:"The Book of Heroes is safe — and look! A new page has appeared with YOUR name on it, Alma! Take this Chalice of Honor — you\'ve earned it!",
+    directions:"Take the western path along the cliff edge — the Griffin\'s nest is on the high peak where eagles soar."
+  },
+  zeus: {
+    name:'Zeus', title:'King of the Gods',
+    emoji:'⚡', color:0xffd600, robeColor:0xfff176, accent:0xffd700,
+    position:{x:0,z:25},
+    greeting:"BEHOLD! I am Zeus, ruler of Olympus, master of thunder and lightning! Even a king needs help sometimes, young hero.",
+    quest:{
+      name:"The Atlas of the Cosmos",
+      description:"My Atlas of the Cosmos — the book that maps every star in the sky — was taken by Cerberus into the Underworld passage! Retrieve it from that three-headed beast!",
+      objectivePos:{x:5,z:45},
+      monster:'cerberus',
+      itemEmoji:'🗺️',itemName:'Atlas of the Cosmos',
+      itemDesc:'A shimmering book whose pages show real-time maps of every constellation, planet, and galaxy. The stars on its pages actually twinkle!',
+    },
+    reward:{emoji:'⚡',name:'Thunderbolt Shard',desc:'A fragment of Zeus\'s own thunderbolt, crackling with golden electricity. It can light up the darkest night and never runs out of power.'},
+    myth:{title:'Zeus and the Titans',
+      text:'Before the Olympian gods ruled, the Titans controlled the universe. The Titan Kronos swallowed his own children because of a prophecy that one would overthrow him. But Zeus\'s mother Rhea hid baby Zeus on the island of Crete. When Zeus grew up, he freed his siblings (Poseidon, Hades, Hera, Demeter, and Hestia) from Kronos\'s belly! Then came the Titanomachy — a ten-year war between gods and Titans. Zeus won by freeing the Cyclopes, who forged his legendary thunderbolts. The Titans were imprisoned in Tartarus, and Zeus became king of the gods!'},
+    completionText:"MY ATLAS! The stars can be properly mapped once more! You have the courage of a true Olympian, Alma. Take this shard of my thunderbolt — few mortals have ever received such a gift!",
+    directions:"Descend south through the golden gates to the Underworld passage — brave the dark, and watch for three pairs of eyes!"
+  }
+};
+
+// ===== LEVEL 4 GODS (Beach) =====
+const BEACH_GODS = {
+  hephaestus: {
+    name:'Hephaestus', title:'God of the Forge',
+    emoji:'🔨', color:0xff6d00, robeColor:0xff9100, accent:0xffd700,
+    position:{x:25,z:-15},
+    greeting:"Clang! Clang! Ah, hello there! I am Hephaestus, blacksmith of the gods. I forge weapons and armor in my volcanic workshop!",
+    quest:{
+      name:"The Golden Trident Mold",
+      description:"I was forging a new trident for Poseidon, but a Scylla sea monster snatched the golden mold from my beach workshop! Get it back from the rocky cove!",
+      objectivePos:{x:42,z:-20},
+      monster:'scylla',
+      itemEmoji:'🔶',itemName:'Golden Trident Mold',
+      itemDesc:'A heavy golden mold used to cast Poseidon\'s tridents. It glows red-hot but never burns the hands of a worthy hero.',
+    },
+    reward:{emoji:'⚒️',name:'Hammer of Creation',desc:'A magical hammer that can shape any metal with a single strike. Whatever you imagine, it can forge.'},
+    myth:{title:'Hephaestus the Master Smith',
+      text:'Hephaestus was the only ugly god on beautiful Mount Olympus, but he was the most talented craftsman in the universe! He forged Zeus\'s thunderbolts, Athena\'s shield, Hermes\'s winged sandals, and Aphrodite\'s golden belt. His workshop was inside a volcano, with robot helpers he built himself — making him the world\'s first engineer! When the other gods laughed at him, Hephaestus got clever revenge: he built a golden throne that trapped Hera when she sat in it, and only freed her after the gods gave him respect. Brains beat beauty every time!'},
+    completionText:"The mold! Now I can finish Poseidon\'s trident. You have the hands of a true craftsman, Alma. Take this Hammer of Creation — build wonderful things!",
+    directions:"Head east along the shore to the rocky cove — the Scylla lurks in the tide pools between the rocks."
+  },
+  poseidon: {
+    name:'Poseidon', title:'God of the Sea',
+    emoji:'🔱', color:0x0277bd, robeColor:0x0288d1, accent:0x00e5ff,
+    position:{x:-25,z:10},
+    greeting:"Rise from the depths! I am Poseidon, lord of all the seas! The ocean is restless and I need a brave hero!",
+    quest:{
+      name:"The Pearl of Tides",
+      description:"The legendary Pearl of Tides controls the ocean\'s currents, but it was stolen by the Sirens near the shipwreck! Their song is deadly — stay strong!",
+      objectivePos:{x:-40,z:15},
+      monster:'siren',
+      itemEmoji:'🫧',itemName:'Pearl of Tides',
+      itemDesc:'An enormous pearl that shifts between blue and green like the sea itself. It can calm storms and command the tides.',
+    },
+    reward:{emoji:'🐚',name:'Conch of the Deep',desc:'A magnificent spiral shell that, when blown, summons dolphins to your aid and calms the wildest seas.'},
+    myth:{title:'Poseidon and the Ocean Kingdom',
+      text:'When Zeus, Poseidon, and Hades divided the world between them, Poseidon chose the sea. He built a magnificent palace of coral and pearls on the ocean floor, and rode across the waves in a chariot pulled by sea horses with golden manes. Poseidon created horses as a gift to humanity — that\'s why the crashing waves are sometimes called "white horses." He also competed with Athena to be the patron of Athens: Poseidon struck the ground and a salt spring appeared, but Athena planted an olive tree. The people chose Athena\'s gift because it gave food, oil, and wood. Poseidon was grumpy about it for centuries!'},
+    completionText:"The Pearl of Tides! The seas shall be calm once more. You have the heart of a true sailor, Alma. Take this Conch of the Deep — the ocean will always be your friend!",
+    directions:"Sail west past the shipwreck — the Sirens sing from the rocky islands. Cover your ears and stay brave!"
+  },
+  hestia_b: {
+    name:'Hestia', title:'Goddess of the Hearth',
+    emoji:'🔥', color:0xe65100, robeColor:0xff8f00, accent:0xffcc02,
+    position:{x:0,z:30},
+    greeting:"Dear Alma, we meet once more! Even by this beautiful ocean, I tend my sacred fire. But I need something precious...",
+    quest:{
+      name:"The Golden Seashell Lamp",
+      description:"A Golden Seashell Lamp lies in the sunken treasure cave, but the Charybdis whirlpool monster guards the entrance! Bring it to light my seaside hearth!",
+      objectivePos:{x:5,z:45},
+      monster:'charybdis',
+      itemEmoji:'🐚',itemName:'Golden Seashell Lamp',
+      itemDesc:'A large golden seashell that holds an eternal flame inside. Its warm light can be seen by sailors for miles and always guides them safely home.',
+    },
+    reward:{emoji:'🏠',name:'Hearthstone Amulet',desc:'A smooth warm stone that glows like embers. Wherever you place it, that place becomes home — warm, safe, and full of love.'},
+    myth:{title:'The Hearth of the World',
+      text:'Hestia was actually the very first Olympian — the firstborn child of the Titans Kronos and Rhea. She was so gentle and wise that both Poseidon AND Apollo wanted to marry her, but Hestia chose to remain independent and tend the sacred hearth instead. Zeus rewarded her by making her the most honored of all the gods — every meal began and ended with an offering to Hestia. Her fire represented the center of every home, every city, and the world itself. When Greek colonists sailed to found new cities, they always carried a flame from Hestia\'s hearth, connecting every Greek home like one big family!'},
+    completionText:"The Golden Seashell Lamp! Its light warms my heart. You have brought warmth to every realm you\'ve visited, Alma. This Hearthstone Amulet will keep that warmth with you always.",
+    directions:"Swim south toward the underwater cave — the Charybdis churns the waters at its mouth."
+  }
+};
+
+// ===== NEW MONSTERS =====
+const NEW_MONSTERS = {
+  python:{name:'Python',emoji:'🐍',hp:5,damage:1,speed:0.025,color:0x2e7d32,size:1.3,
+    intro:"Ssssss! I am the Python, ancient serpent of Delphi! You shall not pass!"},
+  nemean_lion:{name:'Nemean Lion',emoji:'🦁',hp:7,damage:2,speed:0.02,color:0xf9a825,size:1.6,
+    intro:"ROAAAAR! My golden fur cannot be pierced by any weapon!"},
+  echidna:{name:'Echidna',emoji:'🐉',hp:6,damage:2,speed:0.018,color:0x6a1b9a,size:1.5,
+    intro:"I am Echidna, mother of ALL monsters! Fear me!"},
+  hydra:{name:'Hydra',emoji:'🐲',hp:8,damage:2,speed:0.015,color:0x1b5e20,size:1.7,
+    intro:"Cut one head and two more grow back! Can you defeat the Hydra?!"},
+  griffin:{name:'Griffin',emoji:'🦅',hp:6,damage:2,speed:0.03,color:0xffd54f,size:1.4,
+    intro:"SCREECH! I am the Griffin — half eagle, half lion, all fury!"},
+  cerberus:{name:'Cerberus',emoji:'🐕',hp:9,damage:2,speed:0.02,color:0x37474f,size:1.8,
+    intro:"Three heads, three times the bite! Welcome to the Underworld, little hero!"},
+  scylla:{name:'Scylla',emoji:'🐙',hp:7,damage:2,speed:0.015,color:0x004d40,size:1.6,
+    intro:"My six heads strike from every direction! The sea is mine!"},
+  siren:{name:'Siren',emoji:'🧜‍♀️',hp:5,damage:2,speed:0.025,color:0x7c4dff,size:1.1,
+    intro:"Listen to my beautiful song... come closer... closer..."},
+  charybdis:{name:'Charybdis',emoji:'🌀',hp:8,damage:2,speed:0.012,color:0x01579b,size:2.0,
+    intro:"I AM THE WHIRLPOOL! Everything the sea swallows, I consume!"}
+};
+
+// Merge new monsters into MONSTERS
+Object.assign(MONSTERS, NEW_MONSTERS);
+
+// ===== LEVEL CONFIGURATION =====
+const LEVELS = {
+  1: { name:'The Ancient City', gods:GODDESSES, questCount:6, bgColor:0x87CEEB, fogColor:0xc8b896, fogDensity:0.012,
+    introTitle:'The Ancient City', introText:'The Olympian Goddesses need your help. Explore the city, visit their temples, and accept their quests.' },
+  2: { name:'The Enchanted Garden', gods:GARDEN_GODS, questCount:3, bgColor:0x90EE90, fogColor:0x98FB98, fogDensity:0.008,
+    introTitle:'The Enchanted Garden', introText:'A magical garden filled with flowers and wonder! Eros, Hermes, and Aphrodite need your help here.' },
+  3: { name:'Mount Olympus', gods:OLYMPUS_GODS, questCount:3, bgColor:0xE8E0F0, fogColor:0xD8D0E8, fogDensity:0.006,
+    introTitle:'Mount Olympus', introText:'You have reached the home of the gods! Athena, Hera, and Zeus await you on the sacred mountain.' },
+  4: { name:'The Golden Shore', gods:BEACH_GODS, questCount:3, bgColor:0x87CEEB, fogColor:0xF5DEB3, fogDensity:0.007,
+    introTitle:'The Golden Shore', introText:'A beautiful beach beside a sparkling ocean! Hephaestus, Poseidon, and Hestia need treasures recovered from the sea.' }
+};
+
+function getCurrentGods(){ return LEVELS[state.currentLevel].gods; }
+
 // ===== WEAPONS =====
 const WEAPONS = {
   torch:{name:'Torch',emoji:'🔥',damage:1,range:2.0,speed:400,desc:'A simple torch. Weak but lights the way.'},
@@ -539,6 +773,7 @@ const WEAPONS = {
 
 // ===== GAME STATE =====
 const state = {
+  currentLevel:1,
   health:5, maxHealth:5,
   weapon:'torch',
   inventory:[],  // collected items {key,emoji,name,desc}
@@ -1182,14 +1417,308 @@ function updateShip(dt){
   }
 
   // Track visited locations for map
-  Object.entries(GODDESSES).forEach(([key, g]) => {
+  Object.entries(getCurrentGods()).forEach(([key, g]) => {
     if(Math.hypot(shipPos.x - g.position.x, shipPos.z - g.position.z) < 10) visitedLocations.add(key);
   });
 }
 
 
+// ===== ENVIRONMENT HELPERS =====
+function createFlower(color){
+  const g=new THREE.Group();
+  const stem=cyl(0.02,0.02,0.4,4,0x228B22);stem.position.y=0.2;g.add(stem);
+  for(let i=0;i<5;i++){
+    const petal=box(0.12,0.02,0.06,color);
+    petal.position.set(Math.cos(i*TAU/5)*0.1,0.42,Math.sin(i*TAU/5)*0.1);
+    petal.rotation.y=i*TAU/5;g.add(petal);
+  }
+  const center=new THREE.Mesh(new THREE.SphereGeometry(0.05,4,4),getMat(0xFFD700));
+  center.position.y=0.42;g.add(center);
+  return g;
+}
+function createPalmTree(){
+  const g=new THREE.Group();
+  const trunk=cyl(0.15,0.2,4,6,0x8B4513);trunk.position.y=2;g.add(trunk);
+  for(let i=0;i<6;i++){
+    const frond=box(0.3,0.05,2.5,0x228B22);
+    frond.position.set(0,4.2,0);frond.rotation.y=i*TAU/6;frond.rotation.x=0.6;g.add(frond);
+  }
+  return g;
+}
+function createRock(s,color){
+  const g=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),getMat(color||0x808080));
+  g.scale.y=0.6;return g;
+}
+
+// ===== LEVEL ENVIRONMENT BUILDERS =====
+function buildGardenWorld(){
+  // Lush green ground
+  const groundGeo=new THREE.PlaneGeometry(CITY_SIZE*2,CITY_SIZE*2,20,20);
+  const pos=groundGeo.attributes.position;
+  for(let i=0;i<pos.count;i++) pos.setZ(i,(Math.sin(pos.getX(i)*0.2)*Math.cos(pos.getY(i)*0.2))*0.15);
+  groundGeo.computeVertexNormals();
+  const ground=new THREE.Mesh(groundGeo,getMat(0x4CAF50,{rough:0.95}));
+  ground.rotation.x=-PI/2;ground.receiveShadow=true;scene.add(ground);
+
+  // Flower patches
+  const flowerColors=[0xff4081,0xE040FB,0xFFEB3B,0xFF5722,0x2196F3,0xFFFFFF,0xFF9800];
+  for(let i=0;i<120;i++){
+    const a=Math.random()*TAU,r=3+Math.random()*45;
+    const f=createFlower(flowerColors[i%flowerColors.length]);
+    f.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
+    f.scale.setScalar(0.6+Math.random()*0.8);f.rotation.y=Math.random()*TAU;
+    scene.add(f);
+  }
+
+  // Hedges (green walls)
+  for(let i=0;i<8;i++){
+    const hedge=box(8+Math.random()*6,1.5,0.8,0x2E7D32);
+    const a=Math.random()*TAU,r=15+Math.random()*20;
+    hedge.position.set(Math.cos(a)*r,0.75,Math.sin(a)*r);
+    hedge.rotation.y=Math.random()*TAU;scene.add(hedge);
+  }
+
+  // Central gazebo
+  const gazebo=new THREE.Group();
+  for(let i=0;i<6;i++){
+    const col=createColumn(3,0.12);col.position.set(Math.cos(i*TAU/6)*3,0,Math.sin(i*TAU/6)*3);gazebo.add(col);
+  }
+  const roof=cone(4,1.5,6,0xb71c1c);roof.position.y=3.5;gazebo.add(roof);
+  scene.add(gazebo);
+
+  // Fountain
+  const fountain=createFountain();fountain.position.set(0,0,0);scene.add(fountain);
+  fountainPos=new THREE.Vector3(0,0,0);
+
+  // Garden paths
+  const gods=getCurrentGods();
+  Object.values(gods).forEach(g=>createPath(0,0,g.position.x,g.position.z));
+
+  // Butterflies (small colored boxes floating)
+  for(let i=0;i<15;i++){
+    const bf=box(0.15,0.01,0.2,flowerColors[i%flowerColors.length]);
+    bf.position.set((Math.random()-0.5)*60,1.5+Math.random()*2,(Math.random()-0.5)*60);
+    bf.name='butterfly';scene.add(bf);
+  }
+
+  // Olive trees for shade
+  for(let i=0;i<15;i++){
+    const a=Math.random()*TAU,r=20+Math.random()*25;
+    const tree=createOliveTree();tree.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
+    tree.scale.setScalar(0.8+Math.random()*0.5);scene.add(tree);
+  }
+}
+
+function buildOlympusWorld(){
+  // Mountain terrain (white/grey)
+  const groundGeo=new THREE.PlaneGeometry(CITY_SIZE*2,CITY_SIZE*2,30,30);
+  const pos=groundGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),y=pos.getY(i);
+    pos.setZ(i,Math.sin(x*0.15)*Math.cos(y*0.15)*0.8+Math.sin(x*0.4)*0.2);
+  }
+  groundGeo.computeVertexNormals();
+  const ground=new THREE.Mesh(groundGeo,getMat(0xD0C8C0,{rough:0.7}));
+  ground.rotation.x=-PI/2;ground.receiveShadow=true;scene.add(ground);
+
+  // Cloud layer below (large flat planes)
+  for(let i=0;i<20;i++){
+    const cloud=box(8+Math.random()*12,0.3,6+Math.random()*8,0xFFFFFF,{rough:1,transparent:true,opacity:0.7});
+    cloud.position.set((Math.random()-0.5)*120,-3-Math.random()*5,(Math.random()-0.5)*120);
+    scene.add(cloud);
+  }
+
+  // Grand marble floor (agora equivalent)
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(15,16),getMat(0xF5F0E8,{rough:0.3,metal:0.1}));
+  floor.rotation.x=-PI/2;floor.position.y=0.05;scene.add(floor);
+
+  // Central Zeus statue pedestal
+  const pedestal=cyl(2,2.5,2,8,0xE8E0D8);pedestal.position.y=1;scene.add(pedestal);
+  const bolt=box(0.3,3,0.1,0xFFD700,{metal:0.8,rough:0.2});bolt.position.y=3.5;bolt.rotation.z=0.3;scene.add(bolt);
+
+  // Grand columns
+  for(let i=0;i<12;i++){
+    const a=i*TAU/12,r=12;
+    const col=createColumn(5,0.25);col.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(col);
+  }
+
+  // Paths
+  const gods=getCurrentGods();
+  Object.values(gods).forEach(g=>createPath(0,0,g.position.x,g.position.z));
+
+  // Mountain peaks in distance
+  for(let i=0;i<10;i++){
+    const a=i*TAU/10,r=60+Math.random()*15;
+    const mt=cone(6+Math.random()*4,15+Math.random()*10,5,0xB0A8A0);
+    mt.position.set(Math.cos(a)*r,-5,Math.sin(a)*r);scene.add(mt);
+    // Snow cap
+    const snow=cone(3+Math.random()*2,3,5,0xFFFFFF);
+    snow.position.set(Math.cos(a)*r,8+Math.random()*5,Math.sin(a)*r);scene.add(snow);
+  }
+
+  // Golden torches
+  for(let i=0;i<10;i++){
+    const t=createTorch();
+    const a=Math.random()*TAU,r=5+Math.random()*30;
+    t.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(t);
+  }
+}
+
+function buildBeachWorld(){
+  // Sandy ground
+  const groundGeo=new THREE.PlaneGeometry(CITY_SIZE*2,CITY_SIZE*2,20,20);
+  const pos=groundGeo.attributes.position;
+  for(let i=0;i<pos.count;i++) pos.setZ(i,Math.sin(pos.getX(i)*0.3)*0.1);
+  groundGeo.computeVertexNormals();
+  const ground=new THREE.Mesh(groundGeo,getMat(0xF5DEB3,{rough:0.95}));
+  ground.rotation.x=-PI/2;ground.receiveShadow=true;scene.add(ground);
+
+  // Ocean (large blue plane, offset to one side)
+  const ocean=new THREE.Mesh(new THREE.PlaneGeometry(200,100),
+    new THREE.MeshStandardMaterial({color:0x0077BE,transparent:true,opacity:0.8,roughness:0.1,metalness:0.3}));
+  ocean.rotation.x=-PI/2;ocean.position.set(0,-0.3,-60);scene.add(ocean);
+
+  // Waves (thin boxes along shoreline)
+  for(let i=0;i<20;i++){
+    const wave=box(3+Math.random()*4,0.1,0.5,0xB3E5FC,{transparent:true,opacity:0.6});
+    wave.position.set(-40+i*4,0.05,-12-Math.random()*3);wave.name='wave';scene.add(wave);
+  }
+
+  // Palm trees along shore
+  for(let i=0;i<12;i++){
+    const palm=createPalmTree();
+    palm.position.set(-30+i*5+Math.random()*3,0,-8+Math.random()*6);
+    palm.scale.setScalar(0.7+Math.random()*0.4);scene.add(palm);
+  }
+
+  // Shipwreck
+  const wreck=new THREE.Group();
+  const hull=box(3,2,8,0x5D4037);hull.position.y=1;hull.rotation.z=0.3;wreck.add(hull);
+  const mast=cyl(0.1,0.1,5,4,0x5D4037);mast.position.set(0,3,0);mast.rotation.z=0.4;wreck.add(mast);
+  wreck.position.set(-20,0,-15);wreck.rotation.y=0.5;scene.add(wreck);
+
+  // Coral and shells
+  for(let i=0;i<20;i++){
+    const coral=createRock(0.3+Math.random()*0.5,[0xFF6B6B,0xFF69B4,0xFFA07A,0x20B2AA][i%4]);
+    coral.position.set((Math.random()-0.5)*60,0.2,-10-Math.random()*8);scene.add(coral);
+  }
+
+  // Rocks
+  for(let i=0;i<15;i++){
+    const rock=createRock(0.5+Math.random(),0x808080);
+    const a=Math.random()*TAU,r=10+Math.random()*35;
+    rock.position.set(Math.cos(a)*r,0.3,Math.sin(a)*r);scene.add(rock);
+  }
+
+  // Treasure chests (decorative)
+  for(let i=0;i<5;i++){
+    const chest=box(0.6,0.4,0.4,0x8B4513);
+    const lid=box(0.65,0.1,0.42,0xA0522D);lid.position.y=0.25;chest.add(lid);
+    const lock=box(0.1,0.1,0.05,0xFFD700);lock.position.set(0,0.1,0.22);chest.add(lock);
+    chest.position.set((Math.random()-0.5)*40,0.2,(Math.random()-0.5)*40);scene.add(chest);
+  }
+
+  // Beach campfire area (central)
+  const firepit=cyl(1,1.2,0.3,8,0x5D4037);firepit.position.y=0.15;scene.add(firepit);
+  const fire=box(0.4,0.8,0.4,0xFF6600,{emissive:0xFF4400,emissiveIntensity:0.5});
+  fire.position.y=0.6;scene.add(fire);
+  fountainPos=new THREE.Vector3(0,0,0); // reuse for particles
+
+  // Paths
+  const gods=getCurrentGods();
+  Object.values(gods).forEach(g=>createPath(0,0,g.position.x,g.position.z));
+}
+
+// ===== LEVEL POPULATION (shared NPC/pickup spawning) =====
+function populateLevelNPCs(){
+  const gods=getCurrentGods();
+  Object.entries(gods).forEach(([key,g])=>{
+    // Temple (levels 2-4 also get temples)
+    if(state.currentLevel>1){
+      const temple=createTemple(g);
+      temple.position.set(g.position.x,0,g.position.z);
+      temple.rotation.y=Math.atan2(-g.position.x,-g.position.z);
+      temple.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
+      scene.add(temple);
+    }
+    // God NPC
+    const npcMesh=createGoddessNPC(g);
+    const facing=Math.atan2(-g.position.x,-g.position.z);
+    const frontX=g.position.x+Math.sin(facing)*5;
+    const frontZ=g.position.z+Math.cos(facing)*5;
+    npcMesh.position.set(frontX,0,frontZ);
+    npcMesh.rotation.y=facing+PI;
+    scene.add(npcMesh);
+    npcs.push({mesh:npcMesh,key,type:'goddess',data:g,interacted:false});
+
+    // Quest marker
+    const marker=createQuestMarker(g.color);
+    marker.position.set(g.quest.objectivePos.x,0,g.quest.objectivePos.z);
+    marker.visible=false;marker.userData.goddessKey=key;scene.add(marker);
+
+    // Quest item pickup
+    const pickup=createPickupItem(g.quest.itemEmoji,g.color);
+    pickup.position.set(g.quest.objectivePos.x,1,g.quest.objectivePos.z);
+    pickup.visible=false;scene.add(pickup);
+    pickups.push({mesh:pickup,key:'quest_'+key,goddessKey:key,type:'quest',collected:false});
+
+    // Monster
+    const monsterMesh=createMonster(MONSTERS[g.quest.monster],g.quest.monster);
+    monsterMesh.position.set(g.quest.objectivePos.x+(Math.random()-0.5)*4,0,g.quest.objectivePos.z+(Math.random()-0.5)*4);
+    scene.add(monsterMesh);
+    npcs.push({mesh:monsterMesh,key:g.quest.monster+'_'+key,type:'monster',data:MONSTERS[g.quest.monster],
+      hp:MONSTERS[g.quest.monster].hp,maxHp:MONSTERS[g.quest.monster].hp,alive:true,
+      goddessKey:key,attackCD:0,hpBar:null,aggroRange:8,patrolCenter:monsterMesh.position.clone()});
+  });
+
+  // Weapon pickups (only level 1 has these in buildWorld, others get them here)
+  if(state.currentLevel>1){
+    const swordPickup=createPickupItem('⚔️',0xcd7f32);
+    swordPickup.position.set(5,0.8,6);scene.add(swordPickup);
+    pickups.push({mesh:swordPickup,key:'weapon_sword',type:'weapon',weaponKey:'sword',collected:false});
+    const daggerPickup=createPickupItem('🗡️',0xc0c0c0);
+    daggerPickup.position.set(-8,0.8,8);scene.add(daggerPickup);
+    pickups.push({mesh:daggerPickup,key:'weapon_dagger',type:'weapon',weaponKey:'dagger',collected:false});
+  }
+
+  // Health pickups
+  for(let i=0;i<4;i++){
+    const apple=createPickupItem('🍎',0xffd700);
+    const a=Math.random()*TAU,r=10+Math.random()*25;
+    apple.position.set(Math.cos(a)*r,0.6,Math.sin(a)*r);scene.add(apple);
+    pickups.push({mesh:apple,key:'health_'+state.currentLevel+'_'+i,type:'health',collected:false});
+  }
+}
+
 // ===== BUILD WORLD =====
 function buildWorld(){
+  // Set level atmosphere
+  const lvl=LEVELS[state.currentLevel];
+  scene.background=new THREE.Color(lvl.bgColor);
+  scene.fog=new THREE.FogExp2(lvl.fogColor,lvl.fogDensity);
+
+  if(state.currentLevel===1){
+    buildCityWorld();
+  } else {
+    // Levels 2-4: build environment then populate NPCs
+    if(state.currentLevel===2) buildGardenWorld();
+    else if(state.currentLevel===3) buildOlympusWorld();
+    else if(state.currentLevel===4) buildBeachWorld();
+    populateLevelNPCs();
+    // Harbor and Ship for all levels
+    buildHarbor();
+    createPath(0,0,0,42);
+    // Distant mountains
+    for(let i=0;i<6;i++){
+      const angle=i*TAU/6+Math.random()*0.3;
+      const r=70+Math.random()*15;
+      const mt=cone(8+Math.random()*5,12+Math.random()*10,5,0x8d7b6a);
+      mt.position.set(Math.cos(angle)*r,0,Math.sin(angle)*r);scene.add(mt);
+    }
+  }
+}
+
+function buildCityWorld(){
   // Ground
   const groundGeo=new THREE.PlaneGeometry(CITY_SIZE*2,CITY_SIZE*2,20,20);
   // Displace vertices for organic feel
@@ -1721,7 +2250,7 @@ function respawnPlayer(){
   playerPos.set(0,0,2);
   playerGroup.position.copy(playerPos);
   updateHUD();
-  showFlash('You have been returned to the Agora...','#ff6600');
+  showFlash('You have been returned to safety...','#ff6600');
 }
 
 // ===== PARTICLES =====
@@ -1923,8 +2452,11 @@ function interactGoddess(npc){
             updateCodexUI();
             if(state.activeQuest===key)state.activeQuest=null;
             document.getElementById('hud-quest-text').textContent=
-              state.completedCount>=6?'All quests complete! You are a true hero!':'Explore and speak to the Goddesses';
-            if(state.completedCount>=6)setTimeout(showVictory,2000);
+              state.completedCount>=LEVELS[state.currentLevel].questCount?'All quests complete!':'Explore and speak to the Gods';
+            if(state.completedCount>=LEVELS[state.currentLevel].questCount){
+              if(state.currentLevel>=4) setTimeout(showVictory,2000);
+              else setTimeout(showLevelComplete,2000);
+            }
           }
         }
       ]);
@@ -1942,7 +2474,7 @@ function collectPickup(p){
   spawnMagicParticles(p.mesh.position,0xffd700);
 
   if(p.type==='quest'){
-    const g=GODDESSES[p.goddessKey];
+    const g=getCurrentGods()[p.goddessKey];
     state.inventory.push({key:p.key,emoji:g.quest.itemEmoji,name:g.quest.itemName,desc:g.quest.itemDesc});
     showItemPopup(g.quest.itemEmoji,g.quest.itemName,g.quest.itemDesc);
     showFlash('Found: '+g.quest.itemName+'! Return to '+g.name,'#ffd700');
@@ -1971,6 +2503,8 @@ function updateHUD(){
     h.textContent='❤️';
     hearts.appendChild(h);
   }
+  const ln=document.getElementById('hud-level-name');
+  if(ln) ln.textContent='Level '+state.currentLevel+': '+LEVELS[state.currentLevel].name;
 }
 
 function updateInventoryUI(){
@@ -1997,7 +2531,7 @@ function updateInventoryUI(){
 function updateQuestLog(){
   const list=document.getElementById('quest-list');
   list.innerHTML='';
-  Object.entries(GODDESSES).forEach(([key,g])=>{
+  Object.entries(getCurrentGods()).forEach(([key,g])=>{
     const qs=state.quests[key]||'available';
     const div=document.createElement('div');
     div.className='quest-entry'+(qs==='completed'?' completed':'');
@@ -2070,6 +2604,73 @@ function showVictory(){
   state.paused=true;
 }
 
+function showLevelComplete(){
+  const lvl=LEVELS[state.currentLevel];
+  const nextLvl=LEVELS[state.currentLevel+1];
+  document.getElementById('level-complete-title').textContent=lvl.name+' Complete!';
+  document.getElementById('level-complete-text').textContent='You have completed all quests in '+lvl.name+'!';
+  document.getElementById('level-complete-hint').textContent=nextLvl?'Next: '+nextLvl.name+' — '+nextLvl.introText:'';
+  const items=document.getElementById('level-complete-items');
+  items.innerHTML='';
+  state.inventory.filter(it=>it.key.startsWith('reward')).forEach(it=>{
+    const d=document.createElement('div');d.className='victory-item';d.textContent=it.emoji;d.title=it.name;
+    items.appendChild(d);
+  });
+  document.getElementById('hud').classList.remove('active');
+  document.getElementById('inventory-bar').classList.remove('active');
+  document.getElementById('level-complete-screen').classList.add('active');
+  state.paused=true;
+}
+
+function nextLevel(){
+  state.currentLevel++;
+  state.completedCount=0;
+  state.quests={};
+  state.activeQuest=null;
+  state.attackCooldown=0;
+  state.dialogueQueue=[];
+  state.inDialogue=false;
+  state.paused=false;
+  // Keep health, inventory, codex, weapon across levels
+  playerPos.set(0,0,2);
+  inShipMode=false;shipSpeed=0;shipAlt=0.5;shipYaw=0;
+  shipPos.set(0,0.5,42);nearShip=false;
+  visitedLocations=new Set(['center']);mapOpen=false;
+  document.getElementById('level-complete-screen').classList.remove('active');
+  // Teardown scene objects (keep lights and camera)
+  const keep=[];
+  scene.children.forEach(c=>{
+    if(c.isLight||c===camera) keep.push(c);
+  });
+  while(scene.children.length>0) scene.remove(scene.children[0]);
+  keep.forEach(c=>scene.add(c));
+  npcs.length=0;pickups.length=0;particles.length=0;torchLights.length=0;
+  particlePool.length=0;particlePoolInited=false;
+  fountainPos=null;shipMesh=null;
+  // Build new level
+  buildWorld();
+  initParticlePool();
+  createPlayer();
+  // Init quests
+  Object.keys(getCurrentGods()).forEach(k=>{state.quests[k]='available';});
+  // Show HUD
+  document.getElementById('hud').classList.add('active');
+  document.getElementById('inventory-bar').classList.add('active');
+  const isMobile='ontouchstart' in window;
+  if(isMobile){
+    document.getElementById('joystick-area').classList.add('active');
+    document.getElementById('attack-btn').classList.add('active');
+  }
+  updateHUD();updateInventoryUI();updateQuestLog();updateCodexUI();
+  // Intro
+  const lvl=LEVELS[state.currentLevel];
+  setTimeout(()=>{
+    queueDialogue([
+      {portrait:'🏛️',speaker:'Voice of Olympus',text:'Welcome to '+lvl.introTitle+'! '+lvl.introText},
+    ]);
+  },500);
+}
+
 // ===== WORLD MAP =====
 function toggleMap(){
   mapOpen = !mapOpen;
@@ -2087,6 +2688,7 @@ function toggleMap(){
 }
 
 function drawMap(){
+  document.getElementById('map-title').textContent='🗺️ '+LEVELS[state.currentLevel].name;
   const canvas = document.getElementById('map-canvas');
   const wrap = document.getElementById('map-canvas-wrap');
   const w = wrap.clientWidth, h = wrap.clientHeight;
@@ -2144,7 +2746,7 @@ function drawMap(){
 
   // Paths (dotted lines from center to temples)
   ctx.strokeStyle = '#a08050'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
-  Object.values(GODDESSES).forEach(g => {
+  Object.values(getCurrentGods()).forEach(g => {
     ctx.beginPath(); ctx.moveTo(toX(0), toY(0));
     ctx.lineTo(toX(g.position.x), toY(g.position.z)); ctx.stroke();
   });
@@ -2175,7 +2777,7 @@ function drawMap(){
   }
 
   // Temple markers
-  Object.entries(GODDESSES).forEach(([key, g]) => {
+  Object.entries(getCurrentGods()).forEach(([key, g]) => {
     const px = toX(g.position.x), py = toY(g.position.z);
 
     // Temple icon
@@ -2221,7 +2823,7 @@ function drawMap(){
 
   // Active quest golden arrow from player to objective
   if(state.activeQuest && state.quests[state.activeQuest] === 'active'){
-    const g = GODDESSES[state.activeQuest];
+    const g = getCurrentGods()[state.activeQuest];
     const ppx = toX(inShipMode ? shipPos.x : playerPos.x);
     const ppy = toY(inShipMode ? shipPos.z : playerPos.z);
     const ox = toX(g.quest.objectivePos.x), oy = toY(g.quest.objectivePos.z);
@@ -2518,6 +3120,18 @@ function updateWorld(dt){
   }
 
   updateParticles();
+
+  // Animate butterflies (garden level)
+  scene.children.forEach(c=>{
+    if(c.name==='butterfly'){
+      c.position.x+=Math.sin(t*2+c.position.z)*0.01;
+      c.position.y=1.5+Math.sin(t*3+c.position.x)*0.5;
+      c.rotation.y=t*2;
+    }
+    if(c.name==='wave'){
+      c.position.z=-12+Math.sin(t*1.5+c.position.x*0.3)*1.5;
+    }
+  });
 }
 
 function gameLoop(){
@@ -2548,7 +3162,7 @@ function startGame(){
   }
 
   // Init quest states
-  Object.keys(GODDESSES).forEach(k=>{state.quests[k]='available';});
+  Object.keys(getCurrentGods()).forEach(k=>{state.quests[k]='available';});
 
   updateHUD();
   updateInventoryUI();
@@ -2556,10 +3170,11 @@ function startGame(){
   updateCodexUI();
 
   // Intro dialogue
+  const lvl=LEVELS[state.currentLevel];
   setTimeout(()=>{
     queueDialogue([
-      {portrait:'🏛️',speaker:'Voice of Olympus',text:'Welcome to the ancient city, brave Alma! The Olympian Goddesses need your help. Explore the city, visit their temples, and accept their quests.'},
-      {portrait:'⚔️',speaker:'Voice of Olympus',text:'Use WASD or the joystick to move. Press SPACE or tap ⚔️ to attack. Press E near a Goddess to speak, or near the Trireme at the harbor to fly! Press M to open your map. Good luck, hero!'}
+      {portrait:'🏛️',speaker:'Voice of Olympus',text:'Welcome to '+lvl.introTitle+', brave Alma! '+lvl.introText},
+      {portrait:'⚔️',speaker:'Voice of Olympus',text:'Use WASD or the joystick to move. Press SPACE or tap ⚔️ to attack. Press E near a God to speak, or near the Trireme to fly! Press M to open your map. Good luck, hero!'}
     ]);
   },500);
 }
@@ -2582,6 +3197,7 @@ document.getElementById('btn-start').addEventListener('click',()=>{
 
 document.getElementById('btn-restart').addEventListener('click',()=>{
   // Reset state
+  state.currentLevel=1;
   state.health=5;state.weapon='torch';state.inventory=[];
   state.quests={};state.codex=[];state.activeQuest=null;
   state.completedCount=0;state.attackCooldown=0;
@@ -2591,14 +3207,22 @@ document.getElementById('btn-restart').addEventListener('click',()=>{
   shipPos.set(0,0.5,42);nearShip=false;
   visitedLocations=new Set(['agora']);mapOpen=false;
   document.getElementById('victory-screen').classList.remove('active');
-  // Rebuild world
+  // Rebuild world — keep lights
+  const keep=[];
+  scene.children.forEach(c=>{if(c.isLight||c===camera) keep.push(c);});
   while(scene.children.length>0)scene.remove(scene.children[0]);
+  keep.forEach(c=>scene.add(c));
   npcs.length=0;pickups.length=0;particles.length=0;torchLights.length=0;
   particlePool.length=0;particlePoolInited=false;
+  fountainPos=null;shipMesh=null;
   buildWorld();
   initParticlePool();
   createPlayer();
   startGame();
+});
+
+document.getElementById('btn-next-level').addEventListener('click',()=>{
+  nextLevel();
 });
 
 init();
